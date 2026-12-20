@@ -1,0 +1,16 @@
+{
+  "host": "0.0.0.0",
+  "port": 8080,
+  "base_url": "",
+  "open_registration": false,
+  "backup_keep": 14,
+  "smtp": {
+    "enabled": false,
+    "host": "smtp.gmail.com",
+    "port": 587,
+    "security": "starttls",
+    "user": "",
+    "password": "",
+    "from": ""
+  }
+}
