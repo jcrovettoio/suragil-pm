@@ -1,0 +1,24 @@
+[Unit]
+Description=SurAgil.pm - gestion de proyectos LBPLCM
+After=network.target
+
+[Service]
+Type=simple
+User=suragil
+Group=suragil
+WorkingDirectory=/opt/suragil
+Environment=RUMBO_DATA=/var/lib/suragil
+Environment=RUMBO_CONFIG=/etc/suragil/config.json
+Environment=PYTHONUNBUFFERED=1
+Environment=PYTHONDONTWRITEBYTECODE=1
+ExecStart=/usr/bin/python3 /opt/suragil/server.py
+Restart=on-failure
+RestartSec=3
+NoNewPrivileges=true
+PrivateTmp=true
+ProtectSystem=strict
+ProtectHome=true
+ReadWritePaths=/var/lib/suragil
+
+[Install]
+WantedBy=multi-user.target
