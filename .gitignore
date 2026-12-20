@@ -1,0 +1,9 @@
+build/
+*.deb
+__pycache__/
+app/data/
+app/config.json
+*.db
+*.db-wal
+*.db-shm
+secreto.key
