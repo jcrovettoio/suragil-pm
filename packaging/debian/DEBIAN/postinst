@@ -1,0 +1,26 @@
+#!/bin/sh
+set -e
+if [ "$1" = "configure" ]; then
+  getent group suragil >/dev/null || addgroup --system suragil >/dev/null
+  getent passwd suragil >/dev/null || adduser --system --ingroup suragil --home /var/lib/suragil --no-create-home --shell /usr/sbin/nologin --gecos "SurAgil.pm" suragil >/dev/null
+  mkdir -p /var/lib/suragil
+  chown -R suragil:suragil /var/lib/suragil
+  chmod 750 /var/lib/suragil
+  chown root:suragil /etc/suragil/config.json
+  chmod 640 /etc/suragil/config.json
+  PORT=$(python3 -c "import json;print(json.load(open('/etc/suragil/config.json')).get('port',8080))" 2>/dev/null || echo 8080)
+  if [ -d /run/systemd/system ]; then
+    systemctl daemon-reload || true
+    systemctl enable suragil.service >/dev/null 2>&1 || true
+    systemctl restart suragil.service || true
+  fi
+  if command -v ufw >/dev/null 2>&1 && ufw status 2>/dev/null | grep -q "Status: active"; then
+    ufw allow "$PORT/tcp" comment "SurAgil.pm" >/dev/null 2>&1 || true
+    echo "SurAgil.pm: se permitió el puerto $PORT en el cortafuegos (ufw)."
+  fi
+  command -v update-desktop-database >/dev/null 2>&1 && update-desktop-database -q /usr/share/applications || true
+  command -v gtk-update-icon-cache >/dev/null 2>&1 && gtk-update-icon-cache -q -t /usr/share/icons/hicolor 2>/dev/null || true
+  echo "SurAgil.pm instalado. Abre http://localhost:$PORT o usa el ícono 'SurAgil.pm' del menú."
+  echo "Administración: suragil ayuda"
+fi
+exit 0

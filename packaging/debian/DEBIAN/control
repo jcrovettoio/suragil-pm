@@ -1,0 +1,15 @@
+Package: suragil
+Version: 0.0.0
+Section: web
+Priority: optional
+Architecture: all
+Depends: python3 (>= 3.8), adduser
+Recommends: xdg-utils
+Installed-Size: 196
+Maintainer: LBPLCM <suragil@localhost>
+Homepage: https://github.com/jcrovettoio/suragil-pm
+Description: SurAgil.pm - gestión de proyectos y tareas (servidor local)
+ Aplicación de gestión de proyectos con tablero, lista, Gantt, agenda y
+ resumen, cuentas con roles e invitaciones por correo. Guarda los datos en
+ SQLite y se usa desde el navegador en computadores, tablets y celulares.
+ Licencia CC BY-SA.
