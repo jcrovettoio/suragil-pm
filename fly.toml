@@ -1,0 +1,33 @@
+# Despliegue en Fly.io. Antes del primer «fly deploy», cambia «app» por un nombre libre.
+app = "suragil-lbplcm"
+primary_region = "scl"   # Santiago de Chile
+
+[build]
+
+[env]
+  OPEN_REGISTRATION = "true"
+  TRUST_PROXY = "1"
+  PORT = "8080"
+
+[[mounts]]
+  source = "suragil_datos"
+  destination = "/data"
+  initial_size = "1gb"
+
+[http_service]
+  internal_port = 8080
+  force_https = true
+  auto_stop_machines = "off"
+  auto_start_machines = true
+  min_machines_running = 1
+
+  [[http_service.checks]]
+    grace_period = "10s"
+    interval = "30s"
+    method = "GET"
+    path = "/api/status"
+    timeout = "5s"
+
+[[vm]]
+  size = "shared-cpu-1x"
+  memory = "256mb"
