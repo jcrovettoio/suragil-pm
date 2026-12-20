@@ -1,0 +1,30 @@
+name: Pruebas
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+
+jobs:
+  prueba:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - name: Compilar
+        run: python -m py_compile app/server.py
+      - name: Arrancar y probar la API
+        run: |
+          mkdir -p /tmp/datos
+          RUMBO_DATA=/tmp/datos PORT=8099 OPEN_REGISTRATION=1 ADMIN_EMAILS=admin@ejemplo.cl python app/server.py &
+          for i in $(seq 1 20); do curl -sf http://127.0.0.1:8099/api/status && break; sleep 0.5; done
+          curl -sf -c ck -H 'Content-Type: application/json' -d '{"email":"admin@ejemplo.cl","name":"Admin","password":"clave12345"}' http://127.0.0.1:8099/api/register
+          curl -sf -b ck http://127.0.0.1:8099/api/bootstrap | python -c "import sys,json; assert json.load(sys.stdin)['me']['is_admin']"
+          curl -sf -c ck2 -H 'Content-Type: application/json' -d '{"email":"otra@ejemplo.cl","name":"Otra","password":"clave12345"}' http://127.0.0.1:8099/api/register
+          curl -sf -b ck2 http://127.0.0.1:8099/api/bootstrap | python -c "import sys,json; assert not json.load(sys.stdin)['me']['is_admin']"
+      - name: Construir el .deb
+        run: bash scripts/build-deb.sh
+      - name: Construir la imagen Docker
+        run: docker build -t suragil-pm .
