@@ -1,0 +1,78 @@
+#!/bin/bash
+# Administración de SurAgil.pm en este equipo.
+CFG=/etc/suragil/config.json; DATA=/var/lib/suragil; APP=/opt/suragil/server.py
+port(){ python3 -c "import json;print(json.load(open('$CFG')).get('port',8080))" 2>/dev/null || echo 8080; }
+run_as(){ sudo -u suragil env RUMBO_DATA="$DATA" RUMBO_CONFIG="$CFG" python3 "$APP" "$@"; }
+ayuda(){ cat <<H
+Uso: suragil <orden>
+
+  estado               muestra si el servicio está en marcha
+  diagnostico          revisa versión, puerto y base de datos en uso
+  abrir                abre SurAgil.pm en el navegador
+  direccion            muestra las direcciones para usar desde la red
+  iniciar | detener | reiniciar
+  registros            sigue el registro del servicio (Ctrl+C para salir)
+  usuarios             lista las cuentas
+  clave CORREO NUEVA   cambia la clave de una cuenta
+  respaldo [ARCHIVO]   guarda una copia de la base de datos
+  importar CARPETA     trae datos de una carpeta "data" de la versión portátil
+  probar-correo        prueba paso a paso la conexión con el servidor de correo
+  correo               asistente para configurar el envío de correos (SMTP)
+  config               edita la configuración a mano (puerto, correo) y reinicia
+H
+}
+case "$1" in
+  estado) systemctl --no-pager status suragil | head -n 12; echo; echo "Dirección en este equipo: http://localhost:$(port)";;
+  diagnostico)
+    echo "== Paquete instalado =="; dpkg -s suragil 2>/dev/null | grep -E '^Version' || echo "no instalado como paquete"
+    echo; echo "== Servicio =="; systemctl is-active suragil; systemctl is-enabled suragil 2>/dev/null
+    echo; echo "== Quién usa el puerto $(port) =="; sudo ss -ltnp 2>/dev/null | grep ":$(port) " || echo "nadie escucha en el puerto $(port)"
+    echo; echo "== Versión del servidor que responde =="; curl -s "http://localhost:$(port)/api/status" || echo "no responde"; echo
+    echo; echo "== Datos del servicio instalado =="; run_as --info
+    echo; echo "== Otros SurAgil en marcha =="; pgrep -af "server.py" || echo "ninguno";;
+  probar-correo) run_as --diag-mail;;
+  abrir) xdg-open "http://localhost:$(port)" >/dev/null 2>&1 &;;
+  direccion) echo "En este equipo:  http://localhost:$(port)"; for ip in $(hostname -I); do echo "En la red local: http://$ip:$(port)"; done;;
+  iniciar) sudo systemctl start suragil && echo "Iniciado.";;
+  detener) sudo systemctl stop suragil && echo "Detenido.";;
+  reiniciar) sudo systemctl restart suragil && echo "Reiniciado.";;
+  registros) sudo journalctl -u suragil -f;;
+  usuarios) run_as --list-users;;
+  clave) [ -n "$2" ] && [ -n "$3" ] || { echo "Uso: suragil clave correo@dominio.cl nueva_clave"; exit 1; }; run_as --reset-password "$2" "$3";;
+  respaldo)
+    dest="${2:-$HOME/suragil-respaldo-$(date +%F).db}"
+    sudo python3 - "$DATA/rumbo.db" "$dest" "$(id -u):$(id -g)" <<'PY' && echo "Respaldo guardado en $dest"
+import sqlite3, sys, os
+src = sqlite3.connect(sys.argv[1]); dst = sqlite3.connect(sys.argv[2]); src.backup(dst); dst.close(); src.close()
+os.chown(sys.argv[2], *map(int, sys.argv[3].split(':')))
+PY
+    ;;
+  importar)
+    [ -f "$2/rumbo.db" ] || { echo "No encuentro $2/rumbo.db. Indica la carpeta data de la versión portátil."; exit 1; }
+    sudo systemctl stop suragil
+    sudo cp -a "$DATA/rumbo.db" "$DATA/rumbo-antes-de-importar.db" 2>/dev/null
+    sudo cp "$2/rumbo.db" "$DATA/rumbo.db"; sudo rm -f "$DATA/rumbo.db-wal" "$DATA/rumbo.db-shm"
+    sudo chown -R suragil:suragil "$DATA"
+    sudo systemctl start suragil && echo "Datos importados.";;
+  correo)
+    echo "Configuración del correo de envío (también puedes hacerlo desde la aplicación: «Configurar correo»)"
+    echo "  1) Gmail / Google Workspace   (requiere clave de aplicación)"
+    echo "  2) Microsoft 365 / Outlook"
+    echo "  3) Otro servidor SMTP"
+    read -rp "Opción [1-3]: " op
+    case "$op" in
+      1) H=smtp.gmail.com; P=587; S=starttls;;
+      2) H=smtp.office365.com; P=587; S=starttls;;
+      3) read -rp "Servidor SMTP: " H; read -rp "Puerto [587]: " P; P=${P:-587}; read -rp "Seguridad (starttls / ssl / none) [starttls]: " S; S=${S:-starttls};;
+      *) echo "Opción no válida."; exit 1;;
+    esac
+    read -rp "Correo con el que se enviará (usuario): " U
+    read -rsp "Clave (en Gmail, la clave de aplicación): " PW; echo
+    read -rp "Nombre que verán los destinatarios [SurAgil.pm LBPLCM]: " N; N=${N:-SurAgil.pm LBPLCM}
+    printf '%s' "$PW" | run_as --set-mail "$H" "$P" "$S" "$U" "$N <$U>" || exit 1
+    read -rp "Enviar un correo de prueba a [$U]: " D; D=${D:-$U}
+    run_as --test-mail "$D" || { echo; echo "Revisa los datos con: suragil correo"; exit 1; };;
+  config) sudo "${EDITOR:-nano}" "$CFG" && sudo systemctl restart suragil && echo "Configuración aplicada.";;
+  ""|-h|--help|ayuda) ayuda;;
+  *) echo "Orden desconocida: $1"; ayuda; exit 1;;
+esac
