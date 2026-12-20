@@ -1,0 +1,10 @@
+[Desktop Entry]
+Type=Application
+Name=SurAgil.pm
+GenericName=Gestión de proyectos
+Comment=Gestión de proyectos y tareas del LBPLCM
+Exec=/usr/bin/suragil abrir
+Icon=suragil
+Terminal=false
+Categories=Office;ProjectManagement;
+Keywords=proyectos;tareas;gantt;kanban;LBPLCM;
