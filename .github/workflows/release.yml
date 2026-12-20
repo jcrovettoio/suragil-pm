@@ -1,0 +1,25 @@
+name: Publicar versión
+
+on:
+  push:
+    tags: ["v*"]
+
+permissions:
+  contents: write
+
+jobs:
+  deb:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Construir el .deb
+        run: bash scripts/build-deb.sh "${GITHUB_REF_NAME}"
+      - name: Crear la versión en GitHub con el .deb
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          if gh release view "${GITHUB_REF_NAME}" >/dev/null 2>&1; then
+            gh release upload "${GITHUB_REF_NAME}" build/*.deb --clobber
+          else
+            gh release create "${GITHUB_REF_NAME}" build/*.deb --title "SurAgil.pm ${GITHUB_REF_NAME}" --generate-notes
+          fi
