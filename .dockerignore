@@ -1,0 +1,7 @@
+.git
+build
+packaging
+docs
+*.deb
+app/data
+app/config.json
