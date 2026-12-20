@@ -1,0 +1,988 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>SurAgil.pm · LBPLCM</title>
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='8' fill='%23110833'/%3E%3Cpath d='M9 23V9h8a5 5 0 010 10h-8m6 0l6 4' fill='none' stroke='%23FFB001' stroke-width='3' stroke-linecap='round'/%3E%3C/svg%3E">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Montserrat:wght@500;600;700&family=Source+Sans+3:wght@400;500;600&display=swap">
+<style>
+/* Paleta del manual de identidad visual LBPLCM.
+   Azul noche, azul institucional y amarillo dorado vienen del manual.
+   Verde y burdeos son aproximaciones: cámbialos aquí si el manual indica otros valores. */
+:root{
+  --noche:#110833; --azul:#0357DD; --amarillo:#FFB001; --verde:#1B8A5A; --burdeos:#8C1D40;
+  --bg:#f2f4fa; --panel:#ffffff; --ink:#110833; --muted:#5a5f7d; --line:#dde1ee; --soft:#e8effd;
+  --bad:#c0263f; --ok:#1B8A5A;
+  --f-head:"Montserrat","Ubuntu","Segoe UI",system-ui,sans-serif;
+  --f-body:"Source Sans 3","Ubuntu","Segoe UI",system-ui,sans-serif;
+  --side:260px; --gl:220px;
+  color-scheme:light;
+}
+html{font-size:15px}
+@media (min-width:1600px){html{font-size:17px}}
+@media (min-width:2200px){html{font-size:21px}}
+html.tv{font-size:24px}
+@media (min-width:2200px){html.tv{font-size:30px}}
+*{box-sizing:border-box}
+html,body{height:100%;margin:0}
+body{background:var(--bg);color:var(--ink);font:1rem/1.45 var(--f-body);-webkit-text-size-adjust:100%}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+button,input,select,textarea{font:inherit;color:inherit}
+button{cursor:pointer}
+:focus-visible{outline:3px solid var(--amarillo);outline-offset:1px}
+h1,h2,h3,h4{font-family:var(--f-head);margin:0;text-wrap:balance}
+.hidden{display:none!important}
+/* franja superior con las proporciones del manual */
+.stripe{height:6px;background:linear-gradient(90deg,var(--noche) 0 42%,var(--azul) 42% 72%,var(--amarillo) 72% 90%,var(--verde) 90% 95%,var(--burdeos) 95% 100%);position:fixed;top:0;left:0;right:0;z-index:50}
+.shell{display:grid;grid-template-columns:var(--side) 1fr;height:100%;padding-top:6px}
+.side{background:var(--noche);color:#fff;padding:1rem .8rem;display:flex;flex-direction:column;gap:.9rem;overflow:auto;min-height:0}
+.brand{display:flex;align-items:center;gap:.6rem;font-family:var(--f-head);font-weight:700;font-size:1.15rem;padding:0 .3rem}
+.brand .mk{width:2rem;height:2rem;border-radius:.55rem;background:var(--amarillo);display:grid;place-items:center;color:var(--noche);font-weight:700}
+.brand img{height:2.2rem}
+.brand small{display:block;font:500 .68rem var(--f-body);opacity:.7;letter-spacing:.04em}
+.nav-h{display:flex;justify-content:space-between;align-items:center;font-size:.7rem;text-transform:uppercase;letter-spacing:.08em;opacity:.75;padding:0 .4rem}
+.nav-h button{border:0;background:none;color:var(--amarillo);font-weight:600;padding:.2rem .3rem;border-radius:.3rem}
+.pitem{display:flex;align-items:center;gap:.6rem;width:100%;text-align:left;border:0;border-left:3px solid transparent;background:none;color:#fff;padding:.55rem .6rem;border-radius:.5rem;min-height:2.4rem}
+.pitem:hover{background:rgba(255,255,255,.08)}
+.pitem.on{background:rgba(255,255,255,.14);border-left-color:var(--amarillo);font-weight:600}
+.dot{width:.7rem;height:.7rem;border-radius:.2rem;flex:none}
+.pitem .n{margin-left:auto;opacity:.7;font-size:.8rem;font-variant-numeric:tabular-nums}
+.side-foot{margin-top:auto;display:flex;flex-direction:column;gap:.5rem}
+.side .btn{background:rgba(255,255,255,.08);color:#fff;border-color:rgba(255,255,255,.2)}
+.side .btn:hover{border-color:var(--amarillo)}
+.who{font-size:.85rem;opacity:.85;padding:0 .3rem;overflow:hidden;text-overflow:ellipsis}
+.copy{font-size:.7rem;opacity:.6;padding:0 .3rem}
+.timerbox{border:1px solid rgba(255,255,255,.2);border-radius:.6rem;padding:.6rem;font-size:.85rem}
+.timerbox b{font:700 1.2rem var(--f-head);font-variant-numeric:tabular-nums;display:block}
+.timerbox small{display:block;opacity:.7;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.main{display:flex;flex-direction:column;min-width:0;min-height:0}
+.top{display:flex;flex-wrap:wrap;align-items:center;gap:.6rem;padding:.8rem 1.1rem;background:var(--panel);border-bottom:1px solid var(--line)}
+.top h1{font-size:1.3rem;margin-right:auto;min-width:0}
+.top h1 small{display:block;font:500 .75rem var(--f-body);color:var(--muted)}
+.burger{display:none}
+.tabs{display:flex;gap:.15rem;background:var(--bg);padding:.2rem;border-radius:.7rem;overflow-x:auto;max-width:100%}
+.tab{border:0;background:none;padding:.45rem .85rem;border-radius:.5rem;color:var(--muted);font-weight:600;white-space:nowrap;min-height:2.2rem}
+.tab.on{background:var(--noche);color:#fff}
+.bar{display:flex;flex-wrap:wrap;gap:.5rem;padding:.7rem 1.1rem;align-items:center}
+.in,.sel{background:var(--panel);border:1px solid var(--line);border-radius:.5rem;padding:.5rem .65rem;min-width:0;min-height:2.3rem}
+.in:focus,.sel:focus{border-color:var(--azul)}
+.in:disabled,.sel:disabled,textarea:disabled{background:var(--bg);color:var(--muted)}
+.btn{border:1px solid var(--line);background:var(--panel);border-radius:.5rem;padding:.45rem .85rem;font-weight:600;min-height:2.3rem}
+.btn:hover{border-color:var(--azul)}
+.btn.pri{background:var(--azul);color:#fff;border-color:var(--azul)}
+.btn.acc{background:var(--amarillo);color:var(--noche);border-color:var(--amarillo)}
+.btn.danger{color:var(--bad)}
+.btn.sm{padding:.2rem .55rem;min-height:1.8rem;font-size:.85rem}
+.btn:disabled{opacity:.5;cursor:not-allowed}
+.view{flex:1;overflow:auto;padding:.3rem 1.1rem 1.5rem;min-height:0}
+.banner{margin:.6rem 1.1rem 0;background:#fff7e0;border:1px solid var(--amarillo);border-radius:.6rem;padding:.6rem .8rem;display:flex;flex-wrap:wrap;gap:.6rem;align-items:center}
+/* tablero */
+.board{display:grid;grid-template-columns:repeat(4,minmax(15rem,1fr));gap:.9rem;align-items:start;min-width:62rem}
+.col{background:var(--soft);border-radius:.8rem;padding:.6rem;min-height:7rem;border-top:4px solid var(--c)}
+.col.over{outline:2px dashed var(--azul)}
+.col h3{font-size:.85rem;display:flex;align-items:center;gap:.5rem;margin-bottom:.6rem}
+.col h3 span{color:var(--muted);font:500 .85rem var(--f-body)}
+.col h3 .btn{margin-left:auto}
+.card{background:var(--panel);border:1px solid var(--line);border-radius:.6rem;padding:.65rem;margin-bottom:.5rem;cursor:grab;position:relative}
+.card:hover{border-color:var(--azul)}
+.card.drag{opacity:.4}
+.card h4{margin:0 0 .4rem;font:600 .95rem var(--f-body)}
+.mv{display:none;gap:.3rem;margin-top:.5rem}
+@media (pointer:coarse){.mv{display:flex}.card{cursor:pointer}}
+.meta{display:flex;flex-wrap:wrap;gap:.35rem;align-items:center;color:var(--muted);font-size:.8rem}
+.chip{display:inline-flex;align-items:center;gap:.3rem;padding:.1rem .5rem;border-radius:99px;background:var(--bg);font-size:.78rem;border:1px solid var(--line);white-space:nowrap}
+.chip.p-alta{color:var(--bad);border-color:var(--bad)}
+.chip.p-media{color:#8a5a00;border-color:var(--amarillo);background:#fff7e0}
+.chip.p-baja{color:var(--ok);border-color:var(--ok)}
+.chip.late{color:var(--bad);border-color:var(--bad)}
+.chip.pend{background:#fff7e0;border-color:var(--amarillo);color:#7a5200}
+.av{width:1.45rem;height:1.45rem;border-radius:50%;background:var(--azul);color:#fff;display:inline-grid;place-items:center;font-size:.62rem;font-weight:700;flex:none}
+.prog{height:5px;border-radius:5px;background:var(--line);overflow:hidden;margin-top:.5rem}
+.prog i{display:block;height:100%;background:var(--verde)}
+.tw{overflow-x:auto}
+table{width:100%;border-collapse:collapse;background:var(--panel);border:1px solid var(--line)}
+th,td{text-align:left;padding:.55rem .75rem;border-bottom:1px solid var(--line);white-space:nowrap}
+th{font-size:.75rem;color:var(--muted);background:var(--bg);text-transform:uppercase;letter-spacing:.04em}
+tr.row{cursor:pointer}
+tr.row:hover td{background:var(--soft)}
+td.t{white-space:normal;min-width:14rem;font-weight:600}
+/* agenda */
+.cal{display:grid;grid-template-columns:repeat(7,minmax(6.5rem,1fr));gap:1px;background:var(--line);border:1px solid var(--line);min-width:46rem}
+.cal .h{background:var(--bg);padding:.35rem;font-size:.75rem;color:var(--muted);font-weight:700}
+.cal .d{background:var(--panel);min-height:5.5rem;padding:.3rem}
+.cal .d.out{opacity:.45}
+.cal .d.today .num{background:var(--amarillo);color:var(--noche)}
+.num{display:inline-grid;place-items:center;min-width:1.4rem;height:1.4rem;border-radius:99px;font-size:.75rem;padding:0 .25rem;font-weight:600}
+.ev{display:block;width:100%;text-align:left;border:0;border-left:4px solid var(--azul);background:var(--soft);border-radius:.25rem;padding:.1rem .35rem;margin-top:.2rem;font-size:.78rem;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.ev.done{text-decoration:line-through;opacity:.6}
+/* resumen */
+.tiles{display:grid;grid-template-columns:repeat(auto-fit,minmax(9rem,1fr));gap:.7rem;margin-bottom:1rem}
+.tile{background:var(--panel);border:1px solid var(--line);border-radius:.8rem;padding:.8rem;border-top:4px solid var(--azul)}
+.tile:nth-child(2){border-top-color:var(--verde)}
+.tile:nth-child(3){border-top-color:var(--burdeos)}
+.tile:nth-child(4){border-top-color:var(--amarillo)}
+.tile b{display:block;font:700 1.7rem var(--f-head);font-variant-numeric:tabular-nums}
+.tile span{color:var(--muted);font-size:.8rem}
+.two{display:grid;grid-template-columns:repeat(auto-fit,minmax(18rem,1fr));gap:.9rem}
+.box{background:var(--panel);border:1px solid var(--line);border-radius:.8rem;padding:.9rem}
+.box h3{font-size:.9rem;margin-bottom:.6rem}
+.hb{display:grid;grid-template-columns:7rem 1fr 2rem;gap:.5rem;align-items:center;margin:.4rem 0;font-size:.85rem}
+.hb span{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.hb div{height:.65rem;border-radius:.35rem;background:var(--line);overflow:hidden}
+.hb i{display:block;height:100%;background:var(--azul)}
+.empty{color:var(--muted);padding:1.5rem;text-align:center}
+/* gantt */
+.gantt{border:1px solid var(--line);border-radius:.6rem;background:var(--panel)}
+.gr{display:flex;border-bottom:1px solid var(--line);height:2.3rem;align-items:center}
+.gr.gh{height:auto;background:var(--bg);position:sticky;top:0;z-index:3;align-items:stretch}
+.gl{width:var(--gl);flex:none;padding:0 .6rem;display:flex;align-items:center;gap:.5rem;position:sticky;left:0;background:var(--panel);z-index:2;height:100%;border-right:1px solid var(--line);cursor:pointer;font-size:.9rem}
+.gh .gl{background:var(--bg);color:var(--muted);font-size:.75rem;font-weight:700}
+.gt{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.gmr,.gdr{display:flex}
+.gm{padding:.2rem .4rem;font-size:.75rem;font-weight:700;border-left:1px solid var(--line);overflow:hidden;white-space:nowrap}
+.gd{flex:none;text-align:center;font-size:.68rem;color:var(--muted);padding:.2rem 0;border-left:1px solid var(--line);font-variant-numeric:tabular-nums}
+.gd.wk{background:var(--soft)}
+.gd.tdy{background:var(--amarillo);color:var(--noche);font-weight:700}
+.gtrack{position:relative;height:100%;flex:none;background:repeating-linear-gradient(90deg,transparent 0 27px,var(--line) 27px 28px)}
+.gbar{position:absolute;top:.4rem;height:1.5rem;border:0;border-radius:.4rem;color:#fff;font-size:.7rem;overflow:hidden;text-align:left;padding:0 .4rem;font-weight:600}
+.gbar:hover{box-shadow:0 0 0 2px var(--amarillo)}
+.gbar i{position:absolute;left:0;top:0;bottom:0;background:rgba(0,0,0,.3)}
+.gbar span{position:relative}
+.gbar.late{box-shadow:inset 0 0 0 2px var(--bad)}
+.gtl{position:absolute;top:0;bottom:0;width:2px;background:var(--bad);opacity:.75;pointer-events:none;z-index:1}
+/* ventanas */
+.mask{position:fixed;inset:0;background:rgba(17,8,51,.6);display:none;align-items:flex-start;justify-content:center;padding:4vh .8rem;overflow:auto;z-index:60}
+.mask.on{display:flex}
+.modal{background:var(--panel);border-radius:1rem;width:min(50rem,100%);padding:1.1rem;display:grid;gap:.9rem;border-top:6px solid var(--amarillo)}
+.modal .tt{font:600 1.15rem var(--f-head);flex:1;min-width:0;border:1px solid transparent;background:none;padding:.35rem;border-radius:.5rem}
+.modal .tt:hover:not(:disabled),.modal .tt:focus{border-color:var(--line)}
+.grid2{display:grid;grid-template-columns:repeat(auto-fit,minmax(10rem,1fr));gap:.6rem}
+label.f{display:grid;gap:.25rem;color:var(--muted);font-size:.78rem;font-weight:600}
+label.f .in,label.f .sel{color:var(--ink);font-weight:400}
+textarea.in{min-height:5rem;resize:vertical;width:100%}
+.ck{display:flex;gap:.5rem;align-items:center;padding:.15rem 0}
+.ck input[type=checkbox]{width:1.15rem;height:1.15rem;accent-color:var(--azul)}
+.ck input[type=text]{flex:1;border:0;background:none;padding:.25rem;border-bottom:1px solid transparent;min-width:0}
+.ck input[type=text]:focus{border-bottom-color:var(--azul)}
+.ck.done input[type=text]{text-decoration:line-through;color:var(--muted)}
+.cm{border-left:3px solid var(--azul);padding:.1rem .7rem;margin:.4rem 0}
+.cm small{color:var(--muted)}
+.row2{display:flex;gap:.5rem;flex-wrap:wrap;align-items:center}
+.sec h3{font-size:.9rem;margin-bottom:.4rem}
+.note{background:var(--soft);border-radius:.5rem;padding:.5rem .7rem;font-size:.85rem}
+.err{color:var(--bad);font-size:.9rem;min-height:1.2rem}
+.mem{display:flex;flex-wrap:wrap;gap:.4rem;align-items:center;padding:.3rem 0;border-bottom:1px solid var(--line)}
+.mem .e{flex:1;min-width:10rem;overflow:hidden;text-overflow:ellipsis}
+/* acceso */
+.auth{min-height:100%;display:grid;place-items:center;padding:2rem 1rem;background:linear-gradient(160deg,var(--noche),#1b1252 60%,var(--azul))}
+.acard{background:var(--panel);border-radius:1rem;padding:1.5rem;width:min(26rem,100%);display:grid;gap:.8rem;border-top:6px solid var(--amarillo)}
+.acard h1{font-size:1.4rem}
+.acard p{margin:0;color:var(--muted)}
+/* tablet y celular */
+@media (max-width:1024px){:root{--side:220px}}
+@media (max-width:860px){
+  .shell{grid-template-columns:1fr}
+  .side{position:fixed;left:0;top:6px;bottom:0;width:min(18rem,86vw);z-index:40;transform:translateX(-102%);transition:transform .2s}
+  .side.open{transform:none}
+  .scrim{position:fixed;inset:6px 0 0;background:rgba(17,8,51,.5);z-index:39}
+  .burger{display:inline-block}
+  :root{--gl:150px}
+  .top{padding:.6rem .8rem}
+  .bar,.view{padding-left:.8rem;padding-right:.8rem}
+  .banner{margin-left:.8rem;margin-right:.8rem}
+  .hb{grid-template-columns:5rem 1fr 2rem}
+}
+@media (max-width:640px){
+  .top h1{flex:1 1 0;order:1;font-size:1.05rem}
+  .burger{order:0}
+  .tabs{order:3;flex:1 1 100%}
+  #newTask{order:2;padding:.45rem .6rem}
+  .board{display:flex;min-width:0;overflow-x:auto;scroll-snap-type:x mandatory;gap:.7rem;padding-bottom:.5rem}
+  .col{flex:0 0 86%;scroll-snap-align:center}
+  .modal{padding:.8rem;border-radius:.7rem}
+  .mask{padding:2vh .4rem}
+  .in,.sel,textarea{font-size:16px}
+}
+.tvexit{display:none}
+html.tv .tvexit{display:inline-block}
+html.tv .side,html.tv .bar{display:none}
+html.tv .shell{grid-template-columns:1fr}
+html.tv .burger{display:none}
+@media print{.side,.bar,.top .btn,.stripe{display:none!important}.shell{display:block}.view{overflow:visible}}
+
+/* ---- estilo tipo Ora ---- */
+.main{background:linear-gradient(160deg,#fff 0%,#f3f1fb 55%,#fdeff1 100%)}
+.num{color:var(--muted);font:600 .78rem var(--f-body);font-variant-numeric:tabular-nums}
+.qa{display:flex;align-items:center;gap:.4rem;padding:.3rem .5rem;color:var(--muted);border-radius:.5rem}
+.qa:focus-within{background:var(--panel);box-shadow:0 0 0 2px var(--azul)}
+.qin{border:0;background:none;flex:1;min-width:0;padding:.35rem 0;color:var(--ink);font:inherit;outline:none}
+.tbl .tg{margin-bottom:1rem;background:var(--panel);border:1px solid var(--line);border-radius:.8rem;overflow:hidden}
+.tbl table{border:0;border-radius:0}
+.tgh{display:flex;align-items:center;gap:.6rem;width:100%;border:0;border-left:4px solid var(--c);background:var(--soft);padding:.6rem .8rem;text-align:left;min-height:2.6rem}
+.tgh .cn{color:var(--muted);font-size:.8rem}.tgh .ar{width:1rem}
+.stats{display:grid;grid-template-columns:repeat(3,1fr);gap:.5rem;background:var(--soft);border-radius:.7rem;padding:.7rem}
+.stats div{display:grid;gap:.1rem;text-align:center}.stats b{font:700 1.15rem var(--f-head)}.stats small{color:var(--muted);font-size:.72rem}
+.stats .ok{color:#1B8A5A}.stats .warn{color:#b87500}.stats .bad{color:#c0264b}.stats .muted{color:var(--muted)}
+
+/* ---- perfil, compartir, modo oscuro ---- */
+.av img,.avl img{width:100%;height:100%;object-fit:cover;border-radius:50%}
+.av{overflow:hidden}
+.avl{width:5.5rem;height:5.5rem;border-radius:50%;background:var(--azul);color:#fff;display:grid;place-items:center;font:700 1.6rem var(--f-head);overflow:hidden;flex:none}
+.sidetabs{display:flex;gap:.3rem;flex-wrap:wrap;border-bottom:1px solid var(--line);padding-bottom:.5rem}
+.me{display:flex;align-items:center;gap:.55rem;width:100%;text-align:left;border:1px solid rgba(255,255,255,.18);background:rgba(255,255,255,.06);color:#fff;border-radius:.6rem;padding:.45rem .6rem;min-height:2.6rem}
+.me small{display:block;opacity:.65;font-size:.7rem;overflow:hidden;text-overflow:ellipsis}
+.me .av{width:2rem;height:2rem;font-size:.75rem}
+.sw{display:flex;justify-content:space-between;align-items:center;gap:1rem;padding:.55rem 0;border-bottom:1px solid var(--line)}
+.sw small{display:block;color:var(--muted)}
+.sw input[type=checkbox]{width:1.2rem;height:1.2rem;accent-color:var(--azul)}
+.sug{display:grid;gap:.2rem;margin-top:.3rem}
+.sug button{display:flex;gap:.5rem;align-items:center;text-align:left;border:1px solid var(--line);background:var(--panel);border-radius:.5rem;padding:.4rem .6rem;color:var(--ink);min-height:2.3rem}
+.sug button:hover{background:var(--soft)}
+.seg{display:flex;background:var(--soft);border-radius:.6rem;padding:.2rem;gap:.2rem}
+.seg button{flex:1;border:0;background:none;border-radius:.45rem;padding:.4rem;font-weight:600;color:var(--muted);min-height:2.2rem}
+.seg button.on{background:var(--panel);color:var(--ink);box-shadow:0 1px 3px rgba(0,0,0,.12)}
+html.dark{--bg:#0e0a22;--panel:#1a1536;--ink:#eceaf7;--muted:#a7a3c4;--line:#322c58;--soft:#241e46;color-scheme:dark}
+html.dark .main{background:linear-gradient(160deg,#120d2b 0%,#17123a 60%,#2a1230 100%)}
+html.dark .mask,html.dark .modal{color:var(--ink)}
+html.dark .btn:not(.pri):not(.acc):not(.danger){background:var(--panel);color:var(--ink);border-color:var(--line)}
+html.dark .note{background:var(--soft);color:var(--ink)!important}
+html.dark .stats .ok{color:#4fd39a}
+.steps{margin:.2rem 0;padding-left:1.2rem;font-size:.88rem;display:grid;gap:.2rem}
+.ok-note{background:#e3f5ec!important;color:#0d3b27!important}.bad-note{background:#fde8ec!important;color:#5c1020!important}
+.linkbox{display:grid;gap:.35rem;background:var(--soft);border-radius:.6rem;padding:.55rem;margin:.3rem 0}
+a.btn{text-decoration:none;display:inline-flex;align-items:center;color:inherit}
+</style>
+</head>
+<body>
+<div class="stripe" aria-hidden="true"></div>
+
+<div id="auth" class="auth hidden"></div>
+
+<div id="app" class="shell hidden">
+  <aside class="side" id="side">
+    <div class="brand"><img src="/logo.png" alt="" onerror="this.replaceWith(Object.assign(document.createElement('span'),{className:'mk',textContent:'S'}))"><div>SurAgil.pm<small>LBPLCM · PUERTO NATALES</small></div></div>
+    <div id="invites"></div>
+    <div class="nav-h"><span>Proyectos</span><button id="addProject" type="button">+ Nuevo</button></div>
+    <nav id="projects" aria-label="Proyectos"></nav>
+    <div class="side-foot">
+      <div class="timerbox" id="timerbox"></div>
+      <button class="me" id="meBtn" type="button" aria-label="Mi perfil"></button>
+      <button class="btn" id="teamBtn" type="button">Equipo</button>
+      <button class="btn" id="tvBtn" type="button">Modo pantalla</button>
+      <button class="btn hidden" id="mailBtn" type="button">Configurar correo</button>
+      <button class="btn" id="expBtn" type="button">Respaldo de mis datos</button>
+      <button class="btn" id="outBtn" type="button">Cerrar sesión</button>
+      <div class="copy">© JCrovetto - Licencia CC BY-SA - 2026</div>
+    </div>
+  </aside>
+  <section class="main">
+    <header class="top">
+      <button class="btn burger" id="burger" type="button" aria-label="Abrir menú">☰</button>
+      <h1 id="title">Proyecto</h1>
+      <div class="tabs" role="tablist" id="tabs"></div>
+      <button class="btn acc" id="newTask" type="button">+ Nueva tarea</button>
+      <button class="btn tvexit" id="tvExit" type="button" title="Volver a la vista normal (Esc)">Salir de modo pantalla</button>
+    </header>
+    <div class="bar" id="bar"></div>
+    <div class="view" id="view"></div>
+  </section>
+</div>
+<div class="mask" id="mask"><div class="modal" id="modal" role="dialog" aria-modal="true"></div></div>
+
+<script>
+(function(){
+'use strict';
+const STATUS=[['todo','Por hacer','#8a8fa8'],['doing','En curso','#0357DD'],['review','En revisión','#FFB001'],['done','Hecho','#1B8A5A']];
+const PRIO=['alta','media','baja'];
+const COLORS=['#0357DD','#FFB001','#1B8A5A','#8C1D40','#110833','#5b8def'];
+const ROLE_N={gestor:'Gestor',colaborador:'Colaborador',lector:'Lector',tarjeta:'Tarjetas'};
+const $=s=>document.querySelector(s);
+const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const iso=d=>d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0');
+const fmtT=s=>{s=Math.round(s);const h=Math.floor(s/3600),m=Math.floor(s%3600/60),x=s%60;return (h?h+':':'')+String(m).padStart(h?2:1,'0')+':'+String(x).padStart(2,'0')};
+const fmtD=s=>{if(!s)return'';const[y,m,d]=s.split('-');return d+'/'+m+'/'+y};
+const initials=n=>(n||'?').split(/[\s@.]+/).filter(Boolean).map(w=>w[0]).slice(0,2).join('').toUpperCase();
+let S=null, ui={pid:'all',view:'board',q:'',who:'',prio:'',label:'',month:new Date(new Date().getFullYear(),new Date().getMonth(),1),sort:'due',group:'status',col:{}};
+try{const u=JSON.parse(localStorage.getItem('rumbo.ui')||'null');if(u){ui.view=u.view||ui.view;ui.pid=u.pid||ui.pid;if(u.tv)document.documentElement.classList.add('tv')}}catch(e){}
+const saveUi=()=>{try{localStorage.setItem('rumbo.ui',JSON.stringify({view:ui.view,pid:ui.pid,tv:document.documentElement.classList.contains('tv')}))}catch(e){}};
+
+async function api(method,path,body){
+  let r;
+  try{r=await fetch(path,{method,headers:body?{'Content-Type':'application/json'}:{},body:body?JSON.stringify(body):undefined,credentials:'same-origin'})}
+  catch(_){const e=new Error('No hay conexión con el servidor de SurAgil.pm.');e.status=0;throw e}
+  let j={};try{j=await r.json()}catch(e){}
+  if(!r.ok){const e=new Error(j.error||'Error '+r.status);e.status=r.status;throw e}
+  return j;
+}
+const name=e=>{const n=(S&&S.names[e])||e||'';return (S&&S.me&&S.me.prefs.name_display==='first'&&S.names[e])?n.split(' ')[0]:n};
+const avatar=(e,cls)=>{const a=S&&S.avatars&&S.avatars[e];const nm=(S&&S.names[e])||e||'?';return `<span class="${cls||'av'}" title="${esc(nm)}">${a?`<img src="${a}" alt="">`:initials(nm)}</span>`};
+const fdt=sec=>new Date(sec*1000).toLocaleString('es-CL',{hour12:!!(S&&S.me.prefs.time12)});
+function applyPrefs(){document.documentElement.classList.toggle('dark',!!(S&&S.me&&S.me.prefs.dark))}
+const proj=id=>S.projects.find(p=>p.id===id);
+const taskById=id=>S.tasks.find(t=>t.id===id);
+const canEdit=t=>t&&(t.role==='gestor'||t.role==='colaborador');
+const isMgr=pid=>{const p=proj(pid);return p&&p.role==='gestor'};
+const canCreate=pid=>{const p=proj(pid);return p&&(p.role==='gestor'||p.role==='colaborador')};
+const prog=t=>t.status==='done'?100:t.check.length?Math.round(t.check.filter(c=>c.d).length/t.check.length*100):0;
+const getTimer=()=>{try{return JSON.parse(localStorage.getItem('rumbo.timer')||'null')}catch(e){return null}};
+const spent=t=>t.time+((getTimer()&&getTimer().tid===t.id)?(Date.now()-getTimer().start)/1000:0);
+const isLate=t=>t.due&&t.status!=='done'&&t.due<iso(new Date());
+const scope=()=>ui.pid==='all'?S.tasks:S.tasks.filter(t=>t.project_id===ui.pid);
+function filtered(){
+  const q=ui.q.trim().toLowerCase();
+  return scope().filter(t=>(!q||(t.title+' '+t.desc+' '+t.labels.join(' ')).toLowerCase().includes(q))&&(!ui.who||t.assignee===ui.who)&&(!ui.prio||t.prio===ui.prio)&&(!ui.label||t.labels.includes(ui.label)));
+}
+const PREFS0={time12:false,week_start:1,name_display:'full',dark:false,n_assign:true,n_comment:true,n_mention:true};
+function normalize(d){
+  d._old=!d.me||!d.me.prefs;
+  d.me=Object.assign({username:'',job:'',company:'',bio:'',avatar:''},d.me||{});
+  d.me.prefs=Object.assign({},PREFS0,d.me.prefs||{});
+  d.avatars=d.avatars||{};d.links=d.links||[];d.activity=d.activity||[];d.members=d.members||[];d.names=d.names||{};d.invites=d.invites||[];
+  const cnt={};
+  (d.tasks||[]).slice().sort((x,y)=>x.id-y.id).forEach(t=>{cnt[t.project_id]=(cnt[t.project_id]||0)+1;if(!t.num)t.num=cnt[t.project_id];t.est=t.est||0;t.milestone=t.milestone||'';t.labels=t.labels||[];t.check=t.check||[];t.comments=t.comments||[]});
+  return d;
+}
+async function load(){S=normalize(await api('GET','/api/bootstrap'));if(ui.pid!=='all'&&!proj(ui.pid))ui.pid='all'}
+
+/* ---------- acceso ---------- */
+function showAuth(html){$('#app').classList.add('hidden');const a=$('#auth');a.classList.remove('hidden');a.innerHTML=`<div class="acard">${html}</div>`}
+const brandHead='<div class="brand" style="color:var(--noche);padding:0"><span class="mk">S</span><div>SurAgil.pm<small>LBPLCM · PUERTO NATALES</small></div></div>';
+async function enterApp(){try{await load();$('#auth').classList.add('hidden');$('#app').classList.remove('hidden');render()}catch(e){start()}}
+function resetScreen(email,step,inviteTok,msg,ok){
+  const back=`<button class="btn" id="r-back" type="button" style="border:0;background:none;color:var(--azul)">Volver a ingresar</button>`;
+  if(step===1){
+    showAuth(`${brandHead}<h1>Restablecer clave</h1><p style="margin:0">Te enviaremos un código de 6 dígitos a tu correo.</p>
+     <form id="rf" style="display:grid;gap:.7rem"><label class="f">Correo de tu cuenta<input class="in" id="r-email" type="email" autocomplete="username" required value="${esc(email||'')}"></label>
+     <div class="err" id="a-err">${esc(msg||'')}</div><button class="btn pri" type="submit">Enviar código</button></form>
+     <button class="btn" id="r-have" type="button">Ya tengo un código</button>${back}`);
+    $('#r-have').onclick=()=>resetScreen($('#r-email').value,2,inviteTok);
+    $('#rf').onsubmit=async e=>{e.preventDefault();const em=$('#r-email').value.trim();const bt=e.target.querySelector('button[type=submit]');bt.disabled=true;bt.textContent='Enviando…';
+      try{const r=await api('POST','/api/password/forgot',{email:em});
+        if(!r.smtp)return resetScreen(em,1,inviteTok,'El correo del sistema no está conectado, así que no se puede enviar el código. Pide a la administración que restablezca tu clave (en el servidor: suragil clave '+em+' NuevaClave).');
+        resetScreen(em,2,inviteTok,'Si existe una cuenta con ese correo, el código ya va en camino (revisa también spam). Vence en 15 minutos.',1)}
+      catch(er){resetScreen(em,1,inviteTok,er.message)}};
+  }else{
+    showAuth(`${brandHead}<h1>Crear clave nueva</h1>${msg?`<div class="note" style="${ok?'':'background:#fde8ec;color:#5c1020'}">${esc(msg)}</div>`:''}
+     <form id="rf" style="display:grid;gap:.7rem"><label class="f">Correo<input class="in" id="r-email" type="email" autocomplete="username" required value="${esc(email||'')}"></label>
+     <label class="f">Código de 6 dígitos<input class="in" id="r-code" inputmode="numeric" autocomplete="one-time-code" maxlength="7" required style="letter-spacing:.3em;font-size:1.2rem"></label>
+     <label class="f">Clave nueva (mínimo 8 caracteres)<input class="in" id="r-pw" type="password" autocomplete="new-password" minlength="8" required></label>
+     <label class="f">Repite la clave nueva<input class="in" id="r-pw2" type="password" autocomplete="new-password" minlength="8" required></label>
+     <div class="err" id="a-err"></div><button class="btn pri" type="submit">Guardar clave e ingresar</button></form>
+     <button class="btn" id="r-again" type="button">Pedir otro código</button>${back}`);
+    setTimeout(()=>$('#r-code')&&$('#r-code').focus(),0);
+    $('#r-again').onclick=()=>resetScreen($('#r-email').value,1,inviteTok);
+    $('#rf').onsubmit=async e=>{e.preventDefault();
+      if($('#r-pw').value!==$('#r-pw2').value){$('#a-err').textContent='Las claves no coinciden.';return}
+      try{await api('POST','/api/password/reset',{email:$('#r-email').value,code:$('#r-code').value,password:$('#r-pw').value});
+        if(inviteTok){try{await api('POST','/api/invite/'+encodeURIComponent(inviteTok)+'/accept')}catch(er){}}
+        history.replaceState(null,'','/');enterApp()}
+      catch(er){$('#a-err').textContent=er.message}};
+  }
+  $('#r-back').onclick=()=>{aEmail=$('#r-email').value;history.replaceState(null,'','/');authScreen(inviteTok)};
+}
+let aEmail='';
+async function authScreen(inviteTok){
+  let st={needs_setup:false,open_registration:false},inv=null;
+  try{st=await api('GET','/api/status')}catch(e){}
+  if(inviteTok){try{inv=await api('GET','/api/invite/'+encodeURIComponent(inviteTok))}catch(e){return showAuth(brandHead+`<h1>Invitación no válida</h1><p>${esc(e.message)}</p><a class="btn" href="/">Ir al inicio</a>`)}}
+  let mode=inv?(inv.has_account?'login':'register'):(st.needs_setup?'register':'login');
+  const draw=(msg)=>{
+    const reg=mode==='register';
+    const canReg=st.needs_setup||st.open_registration||inv;
+    showAuth(`${brandHead}
+      <h1>${inv?'Te invitaron a colaborar':reg?(st.needs_setup?'Crear cuenta de administración':'Crear cuenta'):'Ingresar'}</h1>
+      ${inv?`<div class="note"><b>${esc(inv.what)}</b><br>Rol: ${esc(inv.role)} · invita: ${esc(inv.by)}<br>Confirma tu acceso con el correo <b>${esc(inv.email)}</b>.</div>`:''}
+      ${st.needs_setup?'<p>Primera vez: esta cuenta será la administradora del sistema.</p>':''}
+      ${reg&&!inv&&!st.needs_setup&&(st.registration_domains||[]).length?`<p style="margin:0;color:var(--muted)">Registro abierto para correos ${st.registration_domains.map(d=>'@'+esc(d)).join(', ')}.</p>`:''}
+      <form id="af" style="display:grid;gap:.7rem">
+        ${reg?'<label class="f">Nombre<input class="in" id="a-name" autocomplete="name" required></label>':''}
+        <label class="f">Correo electrónico<input class="in" id="a-email" type="email" autocomplete="username" required value="${esc(inv?inv.email:aEmail)}" ${inv?'readonly':''}></label>
+        <label class="f">Clave${reg?' (mínimo 8 caracteres)':''}<input class="in" id="a-pw" type="password" autocomplete="${reg?'new-password':'current-password'}" required minlength="${reg?8:1}"></label>
+        <div class="err" id="a-err">${esc(msg||'')}</div>
+        <button class="btn pri" type="submit">${inv?'Confirmar acceso':reg?'Crear cuenta':'Ingresar'}</button>
+      </form>
+      ${(!inv&&canReg&&!st.needs_setup)?`<button class="btn" id="a-sw" type="button">${reg?'Ya tengo cuenta':'Crear cuenta'}</button>`:''}
+      ${!reg?`<button class="btn" id="a-forgot" type="button" style="border:0;background:none;color:var(--azul)">¿Olvidaste tu clave?</button>`:''}`);
+    $('#a-forgot')&&($('#a-forgot').onclick=()=>resetScreen($('#a-email').value,1,inviteTok));
+    $('#a-sw')&&($('#a-sw').onclick=()=>{mode=mode==='login'?'register':'login';draw()});
+    $('#af').onsubmit=async e=>{
+      e.preventDefault();
+      const b={email:$('#a-email').value,password:$('#a-pw').value};aEmail=b.email;
+      try{
+        if(mode==='register'){b.name=$('#a-name').value;if(inviteTok)b.invite=inviteTok;await api('POST','/api/register',b)}
+        else{if(inviteTok)b.invite=inviteTok;await api('POST','/api/login',b)}
+        if(inviteTok)history.replaceState(null,'','/');
+        enterApp();
+      }catch(err){draw(err.message)}
+    };
+  };
+  draw();
+}
+
+/* ---------- interfaz principal ---------- */
+function renderSide(){
+  const mine=S.projects.filter(p=>p.role!=='tarjeta'),shared=S.projects.filter(p=>p.role==='tarjeta');
+  const cnt=pid=>S.tasks.filter(t=>(pid==='all'||t.project_id===pid)&&t.status!=='done').length;
+  const item=p=>`<button type="button" class="pitem ${p.id===ui.pid?'on':''}" data-p="${p.id}"><span class="dot" style="background:${esc(p.color)}"></span><span style="overflow:hidden;text-overflow:ellipsis">${esc(p.name)}</span><span class="n">${cnt(p.id)}</span></button>`;
+  $('#projects').innerHTML=`<button type="button" class="pitem ${ui.pid==='all'?'on':''}" data-p="all"><span class="dot" style="background:#fff"></span>Todos<span class="n">${cnt('all')}</span></button>`+mine.map(item).join('')+(shared.length?`<div class="nav-h" style="margin-top:.6rem"><span>Tarjetas compartidas</span></div>`+shared.map(item).join(''):'');
+  $('#mailBtn').classList.toggle('hidden',!S.me.is_admin);$('#mailBtn').textContent=S.smtp?'Correo ✔ conectado':'Configurar correo ⚠';
+  $('#meBtn').innerHTML=avatar(S.me.email)+`<span style="min-width:0"><b style="display:block;overflow:hidden;text-overflow:ellipsis">${esc(S.me.name)}</b><small>${S.me.username?'@'+esc(S.me.username)+' · ':''}${esc(S.me.email)}${S.me.is_admin?' · admin':''}</small></span>`;
+  applyPrefs();
+  const iv=$('#invites');
+  iv.innerHTML=S.invites.length?S.invites.map(i=>`<div class="note" style="color:var(--noche)"><b>${esc(i.label)}</b><br>Invita ${esc(i.by)} · ${esc(i.role)}<div class="row2" style="margin-top:.4rem"><button class="btn sm pri" data-acc="${i.id}" type="button">Confirmar acceso</button><button class="btn sm" data-rej="${i.id}" type="button">Rechazar</button></div></div>`).join(''):'';
+  renderTimer();
+}
+function renderTimer(){
+  const tm=getTimer(),b=$('#timerbox');
+  if(tm){const t=taskById(tm.tid);b.innerHTML=`<small>En curso: ${esc(t?t.title:'')}</small><b id="tick">${fmtT((Date.now()-tm.start)/1000)}</b><button class="btn sm" type="button" data-stop="1" style="margin-top:.4rem">Detener y guardar</button>`}
+  else b.innerHTML='<small>Cronómetro</small>Inícialo desde una tarea.';
+}
+function renderTop(){
+  const p=proj(ui.pid);
+  $('#title').innerHTML=ui.pid==='all'?'Todos los proyectos':p?`${esc(p.name)}<small>${p.role==='tarjeta'?'Solo tarjetas compartidas contigo':'Tu rol: '+ROLE_N[p.role]}</small>`:'Proyecto';
+  const V=[['board','▥ Tablero'],['table','☰ Tabla'],['list','Lista'],['gantt','Línea de tiempo'],['cal','Calendario'],['sum','Resumen'],['act','Actualizaciones']];
+  $('#tabs').innerHTML=V.map(v=>`<button type="button" role="tab" class="tab ${ui.view===v[0]?'on':''}" data-v="${v[0]}" aria-selected="${ui.view===v[0]}">${v[1]}</button>`).join('');
+  const people=[...new Set(scope().map(t=>t.assignee).filter(Boolean))];
+  const labels=[...new Set(scope().flatMap(t=>t.labels))];
+  const opt=(arr,cur,all,lab)=>`<option value="">${all}</option>`+arr.map(a=>`<option value="${esc(a)}" ${a===cur?'selected':''}>${esc(lab?lab(a):a)}</option>`).join('');
+  $('#bar').innerHTML=`<input class="in" id="q" type="search" placeholder="Buscar tarjetas" value="${esc(ui.q)}" aria-label="Buscar" style="flex:1 1 10rem;max-width:20rem">
+   <select class="sel" id="fw" aria-label="Responsable">${opt(people,ui.who,'Responsable',name)}</select>
+   <select class="sel" id="fp" aria-label="Prioridad">${opt(PRIO,ui.prio,'Prioridad')}</select>
+   <select class="sel" id="fl" aria-label="Etiqueta">${opt(labels,ui.label,'Etiqueta')}</select>
+   ${ui.view==='table'?`<select class="sel" id="grp" aria-label="Agrupar por">${GROUPS.map(g=>`<option value="${g[0]}" ${ui.group===g[0]?'selected':''}>Agrupar: ${g[1]}</option>`).join('')}</select><select class="sel" id="sort" aria-label="Ordenar"><option value="due" ${ui.sort==='due'?'selected':''}>Orden: fecha</option><option value="prio" ${ui.sort==='prio'?'selected':''}>Orden: prioridad</option><option value="title" ${ui.sort==='title'?'selected':''}>Orden: título</option></select>`:''}
+   ${ui.pid!=='all'&&isMgr(ui.pid)?'<button class="btn pri" id="shareBtn" type="button">Compartir</button><button class="btn" id="projCfg" type="button">Proyecto y equipo</button>':''}`;
+  $('#newTask').disabled=!(ui.pid==='all'?S.projects.some(p=>canCreate(p.id)):canCreate(ui.pid));
+}
+function cardHtml(t){
+  const p=proj(t.project_id),pr=prog(t),i=STATUS.findIndex(s=>s[0]===t.status);
+  const pend=S.members.some(m=>m.scope==='task'&&m.scope_id===t.id&&m.email===t.assignee&&m.status==='pendiente');
+  return `<div class="card" ${canEdit(t)?'draggable="true"':''} data-t="${t.id}" tabindex="0">
+    <h4><span class="num">#${t.num}</span> ${esc(t.title)}</h4>
+    <div class="meta">
+      ${ui.pid==='all'&&p?`<span class="chip"><span class="dot" style="background:${esc(p.color)}"></span>${esc(p.name)}</span>`:''}
+      <span class="chip p-${t.prio}">${t.prio}</span>
+      ${t.due?`<span class="chip ${isLate(t)?'late':''}">${fmtD(t.due)}</span>`:''}
+      ${t.labels.map(l=>`<span class="chip">${esc(l)}</span>`).join('')}
+      ${t.assignee?`${avatar(t.assignee)}${pend?'<span class="chip pend">Sin confirmar</span>':''}`:''}
+      ${t.est?`<span class="chip">⏱ ${fmtEst(t.est)}</span>`:''}${spent(t)>=60?`<span>${fmtT(spent(t))}</span>`:''}
+    </div>
+    ${t.check.length?`<div class="prog" title="${pr}%"><i style="width:${pr}%"></i></div>`:''}
+    ${canEdit(t)?`<div class="mv"><button class="btn sm" type="button" data-mv="${t.id}:-1" ${i===0?'disabled':''} aria-label="Mover a la columna anterior">‹</button><button class="btn sm" type="button" data-mv="${t.id}:1" ${i===3?'disabled':''} aria-label="Mover a la columna siguiente">›</button></div>`:''}
+  </div>`;
+}
+function renderBoard(items){
+  return `<div class="tw" style="overflow:visible"><div class="board">`+STATUS.map(([k,n,c])=>{
+    const cs=items.filter(t=>t.status===k);
+    return `<div class="col" data-s="${k}" style="--c:${c}"><h3>${n}<span>${cs.length}</span>${ui.pid!=='all'&&canCreate(ui.pid)?`<button class="btn sm" type="button" data-add="${k}" aria-label="Agregar en ${n}">+</button>`:''}</h3>${cs.map(cardHtml).join('')}${quickAdd(k)}</div>`}).join('')+`</div></div>`;
+}
+function renderList(items){
+  const rank={alta:0,media:1,baja:2};
+  const s=[...items].sort((a,b)=>ui.sort==='prio'?rank[a.prio]-rank[b.prio]:ui.sort==='title'?a.title.localeCompare(b.title):(a.due||'9')<(b.due||'9')?-1:1);
+  if(!s.length)return '<div class="empty">No hay tarjetas con estos filtros.</div>';
+  return `<div class="row2" style="margin-bottom:.5rem">Ordenar por <select class="sel" id="sort" aria-label="Ordenar"><option value="due" ${ui.sort==='due'?'selected':''}>Fecha</option><option value="prio" ${ui.sort==='prio'?'selected':''}>Prioridad</option><option value="title" ${ui.sort==='title'?'selected':''}>Título</option></select></div>
+  <div class="tw"><table><thead><tr><th>Tarea</th><th>Estado</th><th>Prioridad</th><th>Responsable</th><th>Fecha</th><th>Avance</th><th>Tiempo</th></tr></thead><tbody>`+
+  s.map(t=>`<tr class="row" data-t="${t.id}"><td class="t">${esc(t.title)}</td><td>${STATUS.find(x=>x[0]===t.status)[1]}</td><td><span class="chip p-${t.prio}">${t.prio}</span></td><td>${esc(name(t.assignee))}</td><td>${t.due?`<span class="chip ${isLate(t)?'late':''}">${fmtD(t.due)}</span>`:''}</td><td>${prog(t)}%</td><td>${spent(t)?fmtT(spent(t)):''}</td></tr>`).join('')+`</tbody></table></div>`;
+}
+const fmtEst=m=>!m?'—':(m>=60?Math.floor(m/60)+' h'+(m%60?' '+m%60+' min':''):m+' min');
+const dueText=t=>{if(!t.due)return['Sin fecha','muted'];const d=Math.round((pd(t.due)-pd(iso(new Date())))/86400000);
+  if(t.status==='done')return['Completada','ok'];return d<0?['Vencida hace '+(-d)+' d','bad']:d===0?['Vence hoy','warn']:['Faltan '+d+' d','ok']};
+const GROUPS=[['status','Estado'],['assignee','Responsable'],['prio','Prioridad'],['label','Etiqueta'],['milestone','Hito']];
+function groupsOf(items){
+  const g=ui.group||'status',out=[];
+  const add=(key,label,color)=>out.push({key,label,color,items:items.filter(t=>g==='status'?t.status===key:g==='assignee'?(t.assignee||'')===key:g==='prio'?t.prio===key:g==='label'?(t.labels[0]||'')===key:(t.milestone||'')===key)});
+  if(g==='status')STATUS.forEach(([k,n,c])=>add(k,n,c));
+  else if(g==='prio')PRIO.forEach(p=>add(p,p[0].toUpperCase()+p.slice(1)));
+  else{const keys=[...new Set(items.map(t=>g==='assignee'?(t.assignee||''):g==='label'?(t.labels[0]||''):(t.milestone||'')))].sort();
+    keys.forEach(k=>add(k,k?(g==='assignee'?name(k):k):(g==='assignee'?'Sin asignar':g==='label'?'Sin etiqueta':'Sin hito')))}
+  return out;
+}
+function quickAdd(status,extra){
+  const pid=ui.pid==='all'?null:ui.pid;if(!pid||!canCreate(pid))return '';
+  return `<div class="qa"><span>+</span><input class="qin" type="text" data-qs="${esc(status||'todo')}" data-qx="${esc(extra||'')}" placeholder="Nueva tarea… (Enter)" aria-label="Nueva tarea"></div>`;
+}
+function renderTable(items){
+  if(!items.length&&!(ui.pid!=='all'&&canCreate(ui.pid)))return '<div class="empty">No hay tarjetas con estos filtros.</div>';
+  const rank={alta:0,media:1,baja:2};
+  const srt=a=>[...a].sort((x,y)=>ui.sort==='prio'?rank[x.prio]-rank[y.prio]:ui.sort==='title'?x.title.localeCompare(y.title):(x.due||'9')<(y.due||'9')?-1:1);
+  return `<div class="tw tbl">`+groupsOf(items).map(g=>{
+    const k=(ui.group||'status')+':'+g.key,shut=ui.col[k];
+    return `<div class="tg"><button type="button" class="tgh" data-tog="${esc(k)}" style="--c:${g.color||'var(--azul)'}"><span class="ar">${shut?'▸':'▾'}</span><b>${esc(g.label)}</b><span class="cn">${g.items.length} tarea${g.items.length===1?'':'s'}</span></button>`+
+    (shut?'':`<table><thead><tr><th>Tarea</th><th>Responsable</th><th>Etiqueta</th><th>Fecha</th><th>Estimado</th><th>Tiempo</th></tr></thead><tbody>`+
+      srt(g.items).map(t=>`<tr class="row" data-t="${t.id}"><td class="t"><span class="num">#${t.num}</span> ${t.status==='done'?'<s>'+esc(t.title)+'</s>':esc(t.title)}${t.milestone?` <span class="chip">⚑ ${esc(t.milestone)}</span>`:''}</td><td>${t.assignee?`${avatar(t.assignee)} ${esc(name(t.assignee))}`:''}</td><td>${t.labels.map(l=>`<span class="chip">${esc(l)}</span>`).join(' ')}</td><td>${t.due?`<span class="chip ${isLate(t)?'late':''}">${fmtD(t.due)}</span>`:''}</td><td>${t.est?fmtEst(t.est):''}</td><td>${spent(t)>=1?fmtT(spent(t)):''}</td></tr>`).join('')+`</tbody></table>`+(ui.group==='status'||!ui.group?quickAdd(g.key):quickAdd('todo',(ui.group==='assignee'?'a:'+g.key:ui.group==='prio'?'p:'+g.key:'')))
+    )+`</div>`}).join('')+`</div>`;
+}
+function renderAct(){
+  const a=S.activity||[];
+  if(!a.length)return '<div class="empty">Aún no hay actividad.</div>';
+  return `<div class="box" style="max-width:46rem">`+a.map(x=>{const t=taskById(x.task_id);return `<div class="cm"><small>${esc(x.name||'Alguien')} · ${fdt(x.at)}</small><div>${esc(x.text)}${t?` <button class="btn sm" type="button" style="border:0;background:none;color:var(--azul)" data-t="${t.id}">Abrir #${t.num}</button>`:''}</div></div>`}).join('')+`</div>`;
+}
+const DAY=86400000;
+const pd=s=>{const[y,m,d]=s.split('-').map(Number);return new Date(y,m-1,d)};
+const dayN=s=>{const d=pd(s);return Math.round((d.getTime()-d.getTimezoneOffset()*60000)/DAY)};
+function renderGantt(items){
+  const rows=items.filter(t=>t.due||t.start).sort((a,b)=>((a.start||a.due)<(b.start||b.due))?-1:1);
+  const nod=items.length-rows.length;
+  if(!rows.length)return '<div class="empty">Ninguna tarjeta tiene fechas. Define inicio y fecha límite en cada tarea.</div>';
+  const today=iso(new Date()),st=t=>t.start||t.due,en=t=>t.due||t.start;
+  let a=Math.min(dayN(today),...rows.map(t=>dayN(st(t)))),b=Math.max(dayN(today),...rows.map(t=>dayN(en(t))));
+  a-=3;b+=5;const W=28,n=b-a+1;let months='',days='',i=0;
+  const dt=k=>{const d=new Date((a+k)*DAY);return new Date(d.getUTCFullYear(),d.getUTCMonth(),d.getUTCDate())};
+  while(i<n){const dd=dt(i);const left=new Date(dd.getFullYear(),dd.getMonth()+1,0).getDate()-dd.getDate()+1;const span=Math.min(left,n-i);
+    const mt=dd.toLocaleDateString('es-CL',{month:'long'});months+=`<div class="gm" style="width:${span*W}px">${mt[0].toUpperCase()+mt.slice(1)} ${dd.getFullYear()}</div>`;i+=span}
+  for(let k=0;k<n;k++){const dd=dt(k);days+=`<div class="gd ${dd.getDay()%6===0?'wk':''} ${iso(dd)===today?'tdy':''}" style="width:${W}px">${dd.getDate()}</div>`}
+  const tx=(dayN(today)-a)*W+W/2;
+  const body=rows.map(t=>{const s=dayN(st(t))-a,l=dayN(en(t))-dayN(st(t))+1,p=prog(t),c=proj(t.project_id)?.color||'#0357DD';
+    return `<div class="gr"><div class="gl" data-t="${t.id}" title="${esc(t.title)}"><span class="dot" style="background:${esc(c)}"></span><span class="gt">${esc(t.title)}</span></div><div class="gtrack" style="width:${n*W}px"><button type="button" class="gbar ${isLate(t)?'late':''}" data-t="${t.id}" style="left:${s*W}px;width:${Math.max(l*W,W)-2}px;background:${esc(c)}" title="${esc(t.title)}: ${fmtD(st(t))} a ${fmtD(en(t))} (${p}%)"><i style="width:${p}%"></i><span>${p}%</span></button></div></div>`}).join('');
+  return `<div class="gantt tw"><div style="min-width:calc(var(--gl) + ${n*W}px);position:relative"><div class="gr gh"><div class="gl">Tarea</div><div style="width:${n*W}px"><div class="gmr">${months}</div><div class="gdr">${days}</div></div></div>${body}<div class="gtl" style="left:calc(var(--gl) + ${tx}px)"></div></div></div>
+  <p style="color:var(--muted);margin:.5rem 0 0">La barra va del inicio a la fecha límite; la parte oscura es el avance de la lista de verificación. La línea roja es hoy.${nod?` ${nod} tarjeta(s) sin fechas no aparecen.`:''}</p>`;
+}
+function renderCal(items){
+  const m=ui.month,y=m.getFullYear(),mo=m.getMonth(),first=new Date(y,mo,1),ws=S.me.prefs.week_start,start=new Date(y,mo,1-((first.getDay()-ws+7)%7));
+  const mn=m.toLocaleDateString('es-CL',{month:'long',year:'numeric'});
+  let h=`<div class="row2" style="margin-bottom:.6rem"><button class="btn" type="button" data-m="-1" aria-label="Mes anterior">‹</button><h3 style="min-width:10rem;text-align:center;text-transform:capitalize">${mn}</h3><button class="btn" type="button" data-m="1" aria-label="Mes siguiente">›</button><button class="btn" type="button" data-m="0">Hoy</button></div><div class="tw"><div class="cal">`+(S.me.prefs.week_start===0?['Dom','Lun','Mar','Mié','Jue','Vie','Sáb']:S.me.prefs.week_start===6?['Sáb','Dom','Lun','Mar','Mié','Jue','Vie']:['Lun','Mar','Mié','Jue','Vie','Sáb','Dom']).map(n=>`<div class="h">${n}</div>`).join('');
+  const today=iso(new Date());
+  for(let i=0;i<42;i++){const d=new Date(start);d.setDate(start.getDate()+i);const k=iso(d);
+    h+=`<div class="d ${d.getMonth()!==mo?'out':''} ${k===today?'today':''}"><span class="num">${d.getDate()}</span>${items.filter(t=>t.due===k).map(t=>`<button type="button" class="ev ${t.status==='done'?'done':''}" style="border-left-color:${esc(proj(t.project_id)?.color||'#0357DD')}" data-t="${t.id}">${esc(t.title)}</button>`).join('')}</div>`}
+  return h+'</div></div>';
+}
+function renderSum(items){
+  const tot=items.length,done=items.filter(t=>t.status==='done').length,late=items.filter(isLate).length,secs=items.reduce((a,t)=>a+spent(t),0);
+  const bars=a=>{const m=Math.max(1,...a.map(x=>x[1]));return a.length?a.map(([n,c])=>`<div class="hb"><span title="${esc(n)}">${esc(n)}</span><div><i style="width:${c/m*100}%"></i></div><b>${c}</b></div>`).join(''):'<div class="empty">Sin datos.</div>'};
+  const people=[...new Set(items.map(t=>t.assignee))];
+  const soon=items.filter(t=>t.due&&t.status!=='done').sort((a,b)=>a.due<b.due?-1:1).slice(0,6);
+  return `<div class="tiles"><div class="tile"><b>${tot}</b><span>Tarjetas</span></div><div class="tile"><b>${tot?Math.round(done/tot*100):0}%</b><span>Completado</span></div><div class="tile"><b style="color:${late?'var(--bad)':'inherit'}">${late}</b><span>Atrasadas</span></div><div class="tile"><b>${fmtT(secs)}</b><span>Tiempo registrado</span></div></div>
+  <div class="two"><div class="box"><h3>Por estado</h3>${bars(STATUS.map(([k,n])=>[n,items.filter(t=>t.status===k).length]))}</div>
+  <div class="box"><h3>Por responsable</h3>${bars(people.map(p=>[p?name(p):'Sin asignar',items.filter(t=>t.assignee===p).length]))}</div>
+  <div class="box"><h3>Por prioridad</h3>${bars(PRIO.map(p=>[p,items.filter(t=>t.prio===p).length]))}</div>
+  <div class="box"><h3>Próximos vencimientos</h3>${soon.length?soon.map(t=>`<div class="ck"><span class="chip ${isLate(t)?'late':''}">${fmtD(t.due)}</span><button class="btn sm" type="button" style="border:0;text-align:left;background:none" data-t="${t.id}">${esc(t.title)}</button></div>`).join(''):'<div class="empty">Sin vencimientos.</div>'}</div></div>`;
+}
+const viewHtml=items=>ui.view==='table'?renderTable(items):ui.view==='act'?renderAct():ui.view==='board'?renderBoard(items):ui.view==='list'?renderList(items):ui.view==='gantt'?renderGantt(items):ui.view==='cal'?renderCal(items):renderSum(items);
+function render(){
+  renderSide();renderTop();
+  const oldWarn=S._old?'<div class="note" style="margin-bottom:.6rem"><b>El servidor está en una versión anterior.</b> Algunas funciones (perfil, compartir por enlace, estimaciones) no guardarán datos hasta actualizar. En el Zorin: <code>sudo apt install ~/Descargas/suragil_1.7.0_all.deb</code> y luego <code>suragil reiniciar</code>. Si el aviso sigue, ejecuta <code>suragil diagnostico</code> y revisa qué programa usa el puerto.</div>':'';
+  $('#view').innerHTML=oldWarn+(S.projects.length?viewHtml(filtered()):'<div class="empty">Aún no tienes proyectos. Crea el primero con “+ Nuevo”, o espera una invitación.</div>');
+  saveUi();
+}
+
+/* ---------- ventanas ---------- */
+let draft=null,notice='';
+const modalOpen=()=>$('#mask').classList.contains('on');
+function showModal(html){$('#modal').innerHTML=html;$('#mask').classList.add('on')}
+function closeModal(){$('#mask').classList.remove('on');draft=null;notice=''}
+function say(msg){showModal(`<div>${esc(msg)}</div><div class="row2"><button class="btn pri" data-close="1" type="button">Entendido</button></div>`)}
+function ask(label,cb,ph){
+  showModal(`<label class="f">${esc(label)}<input class="in" id="dp" placeholder="${esc(ph||'')}"></label><div class="row2"><button class="btn pri" type="button" id="dpok">Aceptar</button><button class="btn" type="button" data-close="1">Cancelar</button></div>`);
+  const i=$('#dp');i.focus();const go=()=>{const v=i.value.trim();if(v){closeModal();cb(v)}};
+  $('#dpok').onclick=go;i.onkeydown=e=>{if(e.key==='Enter')go()};
+}
+const linkOf=tok=>(S.base||location.origin)+'/?invite='+tok;
+async function copyText(txt){try{await navigator.clipboard.writeText(txt);return true}catch(e){return false}}
+function memberRows(list,canManage){
+  if(!list.length)return '<div style="color:var(--muted)">Sin personas invitadas.</div>';
+  return list.map(m=>`<div class="mem"><span class="e">${esc(name(m.email)!==m.email?name(m.email)+' · ':'')}${esc(m.email)}</span>
+    ${canManage?`<select class="sel" data-mrole="${m.id}" aria-label="Rol">${(m.scope==='project'?['gestor','colaborador','lector']:['colaborador','lector']).map(r=>`<option ${r===m.role?'selected':''}>${r}</option>`).join('')}</select>`:`<span class="chip">${esc(m.role)}</span>`}
+    <span class="chip ${m.status==='pendiente'?'pend':''}">${m.status==='pendiente'?'Pendiente de confirmar':'Acceso confirmado'}</span>
+    ${canManage&&m.status==='pendiente'&&m.token?`<button class="btn sm" type="button" data-mcopy="${m.id}">Compartir enlace</button>${S.smtp?`<button class="btn sm" type="button" data-mresend="${m.id}">Reenviar correo</button>`:''}`:''}
+    ${canManage?`<button class="btn sm danger" type="button" data-mdel="${m.id}" aria-label="Quitar acceso">Quitar</button>`:''}</div>`).join('');
+}
+function addMemberForm(scope,sid,roles){
+  return `<div class="row2" style="margin-top:.5rem"><input class="in" id="mm-email" type="email" placeholder="correo@dominio.cl" list="emails" style="flex:1 1 12rem"><select class="sel" id="mm-role" aria-label="Rol">${roles.map(r=>`<option>${r}</option>`).join('')}</select><button class="btn pri" type="button" data-madd="${scope}:${sid}">Invitar</button></div>${notice?`<div class="note" style="margin-top:.4rem">${notice}</div>`:''}`;
+}
+function knownEmails(pid){
+  const s=new Set([S.me.email]);S.members.filter(m=>m.project_id===pid).forEach(m=>s.add(m.email));S.tasks.filter(t=>t.project_id===pid&&t.assignee).forEach(t=>s.add(t.assignee));
+  return `<datalist id="emails">${[...s].map(e=>`<option value="${esc(e)}">`).join('')}</datalist>`;
+}
+function openTask(id,status){
+  let t;
+  if(id){t=JSON.parse(JSON.stringify(taskById(id)))}
+  else{
+    const pid=ui.pid==='all'?(S.projects.find(p=>canCreate(p.id))||{}).id:ui.pid;
+    if(!pid)return say('Necesitas ser gestor o colaborador de un proyecto para crear tarjetas.');
+    t={id:0,project_id:pid,est:0,milestone:'',num:0,title:'',desc:'',status:status||'todo',prio:'media',start:'',due:'',labels:[],check:[],time:0,assignee:'',comments:[],role:proj(pid).role,_new:true};
+  }
+  draft=t;notice='';drawTask();setTimeout(()=>$('#m-title')&&$('#m-title').focus(),0);
+}
+function drawTask(){
+  const t=draft,ro=!canEdit(t),dis=ro?'disabled':'',tm=getTimer(),running=tm&&tm.tid===t.id;
+  const o=(arr,cur)=>arr.map(a=>{const v=Array.isArray(a)?a[0]:a,l=Array.isArray(a)?a[1]:a;return `<option value="${esc(v)}" ${String(v)===String(cur)?'selected':''}>${esc(l)}</option>`}).join('');
+  const mgr=isMgr(t.project_id),tm_=S.members.filter(m=>m.scope==='task'&&m.scope_id===t.id);
+  const pend=tm_.find(m=>m.email===t.assignee&&m.status==='pendiente');
+  showModal(`${knownEmails(t.project_id)}
+   ${t._new?'':(()=>{const d=dueText(t),sp=spent(t);return `<div class="stats"><div><b class="${d[1]}">${d[0]}</b><small>para completar</small></div><div><b>${fmtEst(t.est)}</b><small>estimado</small></div><div><b class="${t.est&&sp/60>t.est?'bad':''}">${sp>=1?fmtT(sp):'0:00'}</b><small>tiempo dedicado</small></div></div>`})()}
+   <div class="row2">${t._new?'':`<span class="num" style="align-self:center">#${t.num}</span>`}<input class="tt" id="m-title" placeholder="Título de la tarjeta" value="${esc(t.title)}" aria-label="Título" ${dis}><button class="btn" type="button" data-close="1">Cerrar</button></div>
+   ${ro?'<div class="note">Tienes acceso de lectura a esta tarjeta.</div>':''}
+   <div class="grid2">
+     <label class="f">Proyecto<select class="sel" id="m-pid" ${t._new||mgr?'':'disabled'}>${o(S.projects.filter(p=>canCreate(p.id)||p.id===t.project_id).map(p=>[p.id,p.name]),t.project_id)}</select></label>
+     <label class="f">Estado<select class="sel" id="m-status" ${dis}>${o(STATUS.map(s=>[s[0],s[1]]),t.status)}</select></label>
+     <label class="f">Prioridad<select class="sel" id="m-prio" ${dis}>${o(PRIO,t.prio)}</select></label>
+     <label class="f">Responsable (correo)<input class="in" id="m-who" type="email" list="emails" placeholder="correo@dominio.cl" value="${esc(t.assignee)}" ${dis}></label>
+     <label class="f">Inicio<input class="in" type="date" id="m-start" value="${esc(t.start)}" ${dis}></label>
+     <label class="f">Fecha límite<input class="in" type="date" id="m-due" value="${esc(t.due)}" ${dis}></label>
+     <label class="f">Estimación (horas)<input class="in" type="number" min="0" step="0.25" id="m-est" value="${t.est?+(t.est/60).toFixed(2):''}" placeholder="Ej. 2.5" ${dis}></label>
+     <label class="f">Hito<input class="in" id="m-ms" value="${esc(t.milestone||'')}" placeholder="Ej. Entrega de planilla" ${dis}></label>
+   </div>
+   ${t.assignee?`<div class="note">Responsable: <b>${esc(name(t.assignee))}</b> ${pend?'· <span class="chip pend">Pendiente de confirmar acceso</span>':''}${(mgr&&t.assignee!==S.me.email&&!S.members.some(m=>m.project_id===t.project_id&&m.email===t.assignee))?'<br>Este correo aún no tiene acceso: al guardar se le enviará una invitación a esta tarjeta.':''}</div>`:''}
+   <label class="f">Etiquetas (separadas por coma)<input class="in" id="m-labels" value="${esc(t.labels.join(', '))}" ${dis}></label>
+   <label class="f">Descripción<textarea class="in" id="m-desc" ${dis}>${esc(t.desc)}</textarea></label>
+   <div class="sec"><h3>Lista de verificación · ${prog(t)}%</h3>
+     ${t.check.map((c,i)=>`<div class="ck ${c.d?'done':''}"><input type="checkbox" data-ck="${i}" ${c.d?'checked':''} ${dis} aria-label="Hecho"><input type="text" data-ct="${i}" value="${esc(c.t)}" ${dis} aria-label="Elemento">${ro?'':`<button class="btn sm" type="button" data-cx="${i}" aria-label="Quitar">×</button>`}</div>`).join('')}
+     ${ro?'':'<div class="row2" style="margin-top:.3rem"><input class="in" id="m-newck" placeholder="Nuevo elemento" style="flex:1"><button class="btn" type="button" id="m-addck">Agregar</button></div>'}</div>
+   ${t._new?'':`<div class="row2"><b style="font-variant-numeric:tabular-nums">Tiempo: <span id="m-time">${fmtT(spent(t))}</span></b>
+     ${ro?'':(running?'<button class="btn" type="button" data-stop="1">Detener y guardar</button>':'<button class="btn" type="button" data-start="1">Iniciar cronómetro</button>')}
+     ${ro?'':'<input class="in" id="m-addmin" type="number" min="1" placeholder="Minutos" style="width:6.5rem"><button class="btn" type="button" id="m-addtime">Sumar</button>'}</div>
+   <div class="sec"><h3>Colaboradores de esta tarjeta</h3>${memberRows(tm_,mgr)}${mgr?addMemberForm('task',t.id,['colaborador','lector']):''}</div>
+   <div class="sec"><h3>Comentarios</h3>${t.comments.map(c=>`<div class="cm"><small>${esc(c.name)} · ${fdt(c.at)}</small><div>${esc(c.text)}</div></div>`).join('')||'<div style="color:var(--muted)">Sin comentarios.</div>'}
+     ${ro?'':'<div class="row2" style="margin-top:.3rem"><input class="in" id="m-newcm" placeholder="Escribe un comentario" style="flex:1"><button class="btn" type="button" id="m-addcm">Publicar</button></div>'}</div>`}
+   <div class="err" id="m-err"></div>
+   <div class="row2" style="justify-content:space-between">${(!t._new&&mgr)?'<button class="btn danger" type="button" data-del="1">Eliminar tarjeta</button>':'<span></span>'}${ro?'':'<button class="btn pri" type="button" data-savetask="1">Guardar</button>'}</div>`);
+}
+function readTask(){
+  const g=i=>document.getElementById(i);if(!draft||!g('m-title'))return;const t=draft;
+  if(!g('m-title').disabled){
+    t.title=g('m-title').value;t.project_id=+g('m-pid').value;t.status=g('m-status').value;t.prio=g('m-prio').value;t.assignee=g('m-who').value.trim().toLowerCase();
+    t.start=g('m-start').value;t.due=g('m-due').value;t.labels=g('m-labels').value.split(',').map(s=>s.trim()).filter(Boolean);t.desc=g('m-desc').value;
+    t.est=Math.round((parseFloat(g('m-est').value)||0)*60);t.milestone=g('m-ms').value.trim();
+  }
+}
+async function refresh(keepDraft){const d=draft;await load();render();if(keepDraft&&d){draft=d;const f=taskById(d.id);if(f){draft.comments=f.comments;draft.time=f.time;draft.role=f.role}drawTask()}}
+async function saveTask(){
+  readTask();const t=draft;$('#m-err').textContent='';
+  const body={project_id:t.project_id,title:t.title,desc:t.desc,status:t.status,prio:t.prio,start:t.start,due:t.due,labels:t.labels,check:t.check,assignee:t.assignee,est:t.est,milestone:t.milestone};
+  try{
+    const r=t._new?await api('POST','/api/tasks',body):await api('PATCH','/api/tasks/'+t.id,body);
+    closeModal();await load();render();
+    if(r.invited)say('Guardado. El responsable aún no tenía acceso: se creó una invitación a la tarjeta. Aparecerá como pendiente hasta que confirme.');
+  }catch(e){$('#m-err').textContent=e.message}
+}
+async function memberAdd(scope,sid){
+  if(draft)readTask();
+  const email=$('#mm-email').value,role=$('#mm-role').value;
+  try{
+    const r=await api('POST','/api/members',{scope,scope_id:+sid,email,role});
+    const what=scope==='task'?'la tarjeta «'+(draft?draft.title:'')+'»':'«'+((proj(+sid)||{}).name||'')+'»';
+    notice=r.emailed?`✔ Invitación en camino por correo a ${esc(email)}. Queda pendiente hasta que la confirme.<details><summary style="cursor:pointer">¿Prefieres enviarla tú?</summary>${linkBox(r.link,email,what)}</details>`
+      :`Invitación creada. ${r.smtp?'El correo falló':'El correo no está conectado'}, así que envíale el enlace por otra vía:`+linkBox(r.link,email,what)+(S.me.is_admin&&!r.smtp?'<small>Para que las invitaciones lleguen solas, conecta el correo en <b>Configurar correo</b>.</small>':'');
+    await load();render();
+    if(scope==='task'){const d=draft;draft=d;const f=taskById(d.id);if(f){d.role=f.role}drawTask()}else projectDialog();
+  }catch(e){notice='<span style="color:var(--bad)">'+esc(e.message)+'</span>';scope==='task'?drawTask():projectDialog()}
+}
+/* ---------- perfil ---------- */
+let ptab='perfil';
+const PTABS=[['perfil','Perfil'],['pref','Preferencias'],['notif','Notificaciones'],['seg','Seguridad']];
+function profileDialog(tab,msg){
+  ptab=tab||ptab;const m=S.me,p=m.prefs;
+  const sw=(id,t,d,on)=>`<label class="sw"><span>${t}<small>${d}</small></span><input type="checkbox" id="${id}" ${on?'checked':''}></label>`;
+  let body='';
+  if(ptab==='perfil')body=`<div class="row2" style="align-items:center"><span class="avl" id="p-av">${m.avatar?`<img src="${m.avatar}" alt="">`:initials(m.name)}</span>
+     <div style="display:grid;gap:.4rem"><label class="btn" style="cursor:pointer">Subir foto<input type="file" id="p-file" accept="image/*" hidden></label><button class="btn sm" type="button" id="p-noav">Usar iniciales</button></div></div>
+   <label class="f">Nombre<input class="in" id="p-name" value="${esc(m.name)}" maxlength="80"></label>
+   <label class="f">Usuario (para menciones @usuario)<input class="in" id="p-user" value="${esc(m.username)}" placeholder="jcrovetto" maxlength="30"></label>
+   <label class="f">Correo de la cuenta<input class="in" value="${esc(m.email)}" disabled></label>
+   <label class="f">A qué me dedico<input class="in" id="p-job" value="${esc(m.job)}" placeholder="Cargo o función" maxlength="80"></label>
+   <label class="f">Establecimiento / empresa<input class="in" id="p-co" value="${esc(m.company)}" placeholder="LBPLCM" maxlength="80"></label>
+   <label class="f">Presentación breve<textarea class="in" id="p-bio" maxlength="300" placeholder="Una o dos frases sobre ti">${esc(m.bio)}</textarea></label>`;
+  else if(ptab==='pref')body=`<label class="f">Mostrar nombres<select class="sel" id="p-nd"><option value="full" ${p.name_display==='full'?'selected':''}>Nombre completo</option><option value="first" ${p.name_display==='first'?'selected':''}>Solo el primer nombre</option></select></label>
+   <label class="f">Formato de hora<select class="sel" id="p-t12"><option value="0" ${!p.time12?'selected':''}>24 horas</option><option value="1" ${p.time12?'selected':''}>AM/PM</option></select></label>
+   <label class="f">Primer día de la semana<select class="sel" id="p-ws"><option value="1" ${p.week_start===1?'selected':''}>Lunes</option><option value="0" ${p.week_start===0?'selected':''}>Domingo</option><option value="6" ${p.week_start===6?'selected':''}>Sábado</option></select></label>
+   <label class="f">Apariencia<select class="sel" id="p-dark"><option value="0" ${!p.dark?'selected':''}>Claro</option><option value="1" ${p.dark?'selected':''}>Oscuro</option></select></label>
+   <div class="note">Atajos: <b>Ctrl+P</b> busca tarjetas · <b>Esc</b> cierra paneles y sale de «Modo pantalla».</div>`;
+  else if(ptab==='notif')body=`<p style="margin:0;color:var(--muted);font-size:.85rem">Los avisos por correo se envían solo si la administración configuró el correo saliente${S.smtp?' (está activo).':' (hoy está desactivado).'}</p>
+   ${sw('n-as','Cuando me asignan una tarea','Correo al ser nombrado responsable',p.n_assign)}
+   ${sw('n-cm','Comentarios en mis tareas','Correo cuando alguien comenta una tarea que tengo asignada',p.n_comment)}
+   ${sw('n-mn','Cuando me mencionan','Correo si escriben @'+(m.username||'tuusuario')+' en un comentario'+(m.username?'':' (define tu usuario en Perfil)'),p.n_mention)}`;
+  else body=`<p style="margin:0;color:var(--muted);font-size:.85rem">Al cambiar la clave se cierran tus sesiones en otros equipos.</p>
+   <label class="f">Clave actual<input class="in" id="s-cur" type="password" autocomplete="current-password"></label>
+   <label class="f">Clave nueva (mínimo 8 caracteres)<input class="in" id="s-new" type="password" autocomplete="new-password" minlength="8"></label>
+   <label class="f">Repite la clave nueva<input class="in" id="s-new2" type="password" autocomplete="new-password"></label>`;
+  showModal(`<div class="row2"><h3 style="flex:1">Mi cuenta</h3><button class="btn" type="button" data-close="1">Cerrar</button></div>
+   <div class="sidetabs">${PTABS.map(t=>`<button type="button" class="tab ${ptab===t[0]?'on':''}" data-ptab="${t[0]}">${t[1]}</button>`).join('')}</div>${body}
+   <div class="err" id="m-err"></div><div id="pf-msg" class="note" style="${msg?'':'display:none'}">${msg||''}</div>
+   <div class="row2" style="justify-content:flex-end"><button class="btn pri" type="button" id="p-save">${ptab==='seg'?'Cambiar clave':'Guardar'}</button></div>`);
+  const ok=t=>{const n=$('#pf-msg');n.style.display='';n.style.background='#e3f5ec';n.style.color='#110833';n.textContent=t;$('#m-err').textContent=''};
+  if($('#p-file'))$('#p-file').onchange=async e=>{const f=e.target.files[0];if(!f)return;try{S.me.avatar=await shrink(f);$('#p-av').innerHTML=`<img src="${S.me.avatar}" alt="">`}catch(er){$('#m-err').textContent='No se pudo leer la imagen.'}};
+  if($('#p-noav'))$('#p-noav').onclick=()=>{S.me.avatar='';$('#p-av').textContent=initials($('#p-name').value||m.name)};
+  $('#p-save').onclick=async()=>{
+    try{
+      if(ptab==='perfil')await api('PATCH','/api/profile',{name:$('#p-name').value,username:$('#p-user').value,job:$('#p-job').value,company:$('#p-co').value,bio:$('#p-bio').value,avatar:S.me.avatar});
+      else if(ptab==='pref')await api('PATCH','/api/profile',{prefs:{name_display:$('#p-nd').value,time12:$('#p-t12').value==='1',week_start:+$('#p-ws').value,dark:$('#p-dark').value==='1'}});
+      else if(ptab==='notif')await api('PATCH','/api/profile',{prefs:{n_assign:$('#n-as').checked,n_comment:$('#n-cm').checked,n_mention:$('#n-mn').checked}});
+      else{if($('#s-new').value!==$('#s-new2').value)throw new Error('Las claves nuevas no coinciden.');await api('POST','/api/profile/password',{current:$('#s-cur').value,new:$('#s-new').value});$('#s-cur').value=$('#s-new').value=$('#s-new2').value=''}
+      if(ptab!=='seg'){await load();render();applyPrefs()}
+      ok(ptab==='seg'?'Clave cambiada.':'Guardado.');
+    }catch(e){const n=$('#pf-msg');if(n)n.style.display='none';$('#m-err').textContent=e.message}
+  };
+}
+function shrink(file){return new Promise((res,rej)=>{const r=new FileReader();r.onerror=rej;r.onload=()=>{const im=new Image();im.onerror=rej;im.onload=()=>{const n=160,c=document.createElement('canvas');c.width=c.height=n;const x=c.getContext('2d'),s=Math.min(im.width,im.height);x.drawImage(im,(im.width-s)/2,(im.height-s)/2,s,s,0,0,n,n);res(c.toDataURL('image/jpeg',.82))};im.src=r.result};r.readAsDataURL(file)})}
+
+/* ---------- compartir ---------- */
+let stab='miembro',stasks=new Set();
+function shareDialog(msg){
+  const p=proj(ui.pid);if(!p||p.role!=='gestor')return;
+  const ms=S.members.filter(m=>m.scope==='project'&&m.scope_id===p.id);
+  const links=S.links.filter(l=>l.project_id===p.id),now=Date.now()/1000;
+  const tasks=S.tasks.filter(t=>t.project_id===p.id);
+  const pane=stab==='miembro'?`<input class="in" id="sh-q" type="search" autocomplete="off" placeholder="Busca por nombre o escribe un correo" style="width:100%"><div class="sug" id="sh-sug"></div>
+     <div class="row2" style="margin-top:.4rem"><select class="sel" id="sh-role" aria-label="Rol"><option>colaborador</option><option>lector</option><option>gestor</option></select><button class="btn pri" type="button" id="sh-go">Invitar</button></div>
+     <p style="margin:.3rem 0 0;color:var(--muted);font-size:.8rem">Gestor: todo · Colaborador: crea y edita tarjetas · Lector: solo mira. El acceso se activa cuando la persona confirma con su correo.</p>`
+   :`<input class="in" id="sh-q" type="email" placeholder="correo@dominio.cl" style="width:100%">
+     <div style="margin:.4rem 0;color:var(--muted);font-size:.8rem">Un invitado ve <b>solo las tarjetas que elijas</b>, no el resto del proyecto.</div>
+     <div style="max-height:11rem;overflow:auto;border:1px solid var(--line);border-radius:.5rem;padding:.3rem">${tasks.map(t=>`<label class="ck" style="padding:.2rem"><input type="checkbox" data-gt="${t.id}" ${stasks.has(t.id)?'checked':''}> #${t.num} ${esc(t.title)}</label>`).join('')||'<i>No hay tarjetas.</i>'}</div>
+     <div class="row2" style="margin-top:.4rem"><select class="sel" id="sh-role" aria-label="Rol"><option>colaborador</option><option>lector</option></select><button class="btn pri" type="button" id="sh-go">Invitar a las tarjetas</button></div>`;
+  showModal(`${knownEmails(p.id)}<div class="row2"><h3 style="flex:1">Compartir «${esc(p.name)}»</h3><button class="btn" type="button" data-close="1">Cerrar</button></div>
+   <div class="seg"><button type="button" class="${stab==='miembro'?'on':''}" data-stab="miembro">Invitar miembro</button><button type="button" class="${stab==='invitado'?'on':''}" data-stab="invitado">Invitar invitado</button></div>
+   ${pane}
+   <div id="sh-msg" class="note" style="${msg?'':'display:none'}">${msg||''}</div>
+   <div class="sec"><h3>Enlace de invitación</h3><p style="margin:0 0 .4rem;color:var(--muted);font-size:.85rem">Cualquiera con el enlace entra al proyecto con el rol elegido (aunque no tenga cuenta). Vence solo y puedes anularlo.</p>
+     <div class="row2"><select class="sel" id="lk-role" aria-label="Rol del enlace"><option>colaborador</option><option>lector</option></select><select class="sel" id="lk-days" aria-label="Vigencia"><option value="1">1 día</option><option value="7" selected>7 días</option><option value="30">30 días</option></select><select class="sel" id="lk-max" aria-label="Usos"><option value="0">Sin límite de usos</option><option value="1">1 uso</option><option value="5">5 usos</option><option value="20">20 usos</option></select><button class="btn" type="button" id="lk-new">Crear enlace</button></div>
+     ${links.map(l=>`<div class="ck"><span class="chip">${esc(l.role)}</span><span style="flex:1;font-size:.82rem">${l.expires<now?'<b style="color:var(--bad)">vencido</b>':'vence '+new Date(l.expires*1000).toLocaleDateString('es-CL')} · ${l.uses}${l.max_uses?'/'+l.max_uses:''} uso(s)</span><button class="btn sm" type="button" data-lkcopy="${esc(l.token)}">Copiar</button><button class="btn sm danger" type="button" data-lkdel="${l.id}">Anular</button></div>`).join('')}</div>
+   <div class="sec"><h3>Personas con acceso</h3>${memberRows(ms,true)||'<i>Aún nadie.</i>'}</div>`);
+  const sug=$('#sh-sug');let tm;
+  if(stab==='miembro'&&sug)$('#sh-q').oninput=e=>{clearTimeout(tm);const q=e.target.value.trim();if(q.length<2){sug.innerHTML='';return}tm=setTimeout(async()=>{try{const r=await api('POST','/api/users/search',{q});sug.innerHTML=r.users.map(u=>`<button type="button" data-pick="${esc(u.email)}"><b>${esc(u.name)}</b><span style="color:var(--muted)">${u.username?'@'+esc(u.username)+' · ':''}${esc(u.email)}</span></button>`).join('')}catch(er){}},250)};
+  const say2=t=>{const n=$('#sh-msg');n.style.display='';n.innerHTML=t};
+  $('#sh-go').onclick=async()=>{
+    const email=$('#sh-q').value.trim().toLowerCase(),role=$('#sh-role').value;
+    try{
+      if(stab==='miembro'){const r=await api('POST','/api/members',{scope:'project',scope_id:p.id,email,role});await load();render();stab='miembro';shareDialog(r.emailed?`✔ Invitación en camino por correo a ${esc(email)}.<details><summary style="cursor:pointer">¿Prefieres enviarla tú?</summary>${linkBox(r.link,email,'«'+p.name+'»')}</details>`:`Invitación creada. Envíale el enlace por otra vía:`+linkBox(r.link,email,'«'+p.name+'»'))}
+      else{if(!stasks.size)throw new Error('Elige al menos una tarjeta.');for(const id of stasks)await api('POST','/api/members',{scope:'task',scope_id:id,email,role});const n=stasks.size;stasks=new Set();await load();render();shareDialog(`${esc(email)} fue invitado a ${n} tarjeta(s).`)}
+    }catch(e){say2(esc(e.message))}
+  };
+  $('#lk-new').onclick=async()=>{try{const r=await api('POST','/api/projects/'+p.id+'/links',{role:$('#lk-role').value,days:+$('#lk-days').value,max_uses:+$('#lk-max').value});await load();const ok=await copyText(r.url);shareDialog((ok?'Enlace creado y copiado:':'Enlace creado:')+linkBox(r.url,'','«'+p.name+'»'))}catch(e){say2(esc(e.message))}};
+}
+
+/* ---------- equipo ---------- */
+function teamDialog(){
+  const people={};
+  const add=(e,pn,role,m)=>{const x=(people[e]=people[e]||{email:e,list:[],pend:[]});x.list.push(pn+' ('+role+')');if(m&&m.status==='pendiente')x.pend.push(m)};
+  S.members.filter(m=>m.scope==='project').forEach(m=>{const p=proj(m.scope_id);if(p)add(m.email,p.name,m.role,m)});
+  S.members.filter(m=>m.scope==='task').forEach(m=>{const p=proj(m.project_id),t=taskById(m.scope_id);if(p)add(m.email,p.name+(t?' › '+t.title:''),'tarjeta · '+m.role,m)});
+  add(S.me.email,'Tú','');
+  const rows=Object.values(people).filter(x=>x.email!==S.me.email);
+  showModal(`<div class="row2"><h3 style="flex:1">Equipo</h3><button class="btn" type="button" data-close="1">Cerrar</button></div>
+   <input class="in" id="tm-q" type="search" placeholder="Filtrar personas" style="width:100%">
+   <div id="tm-list">${teamRows(rows,'')}</div>
+   <p style="margin:0;color:var(--muted);font-size:.85rem">Para invitar a alguien, abre un proyecto y pulsa <b>Compartir</b>.</p>`);
+  $('#tm-q').oninput=e=>{$('#tm-list').innerHTML=teamRows(rows,e.target.value.toLowerCase())};
+}
+const teamRows=(rows,q)=>rows.filter(x=>!q||(name(x.email)+' '+x.email).toLowerCase().includes(q)).map(x=>`<div class="ck">${avatar(x.email)}<div style="flex:1;min-width:0"><b>${esc(name(x.email))}</b>${x.pend.length?' <span class="chip pend">Invitación pendiente</span>':''}<div style="color:var(--muted);font-size:.8rem;overflow:hidden;text-overflow:ellipsis">${esc(x.email)} · ${esc(x.list.join(', '))}</div></div>${x.pend.length&&x.pend[0].token?`<button class="btn sm" type="button" data-mcopy="${x.pend[0].id}">Compartir enlace</button>`:''}</div>`).join('')||'<div class="empty">Aún no compartes proyectos con otras personas.</div>';
+
+/* ---------- correo: asistente simple ---------- */
+const MPROV={gmail:'Gmail',m365:'Microsoft 365',otro:'Otro servidor'};
+let mprov=null;
+async function mailDialog(){
+  let c;try{c=await api('GET','/api/settings/mail')}catch(e){return say(e.message)}
+  const pv=mprov||c.provider||'gmail',st=c.status||{};
+  const state=!c.host?'<span class="chip">Sin conectar</span>':st.ok&&c.enabled?`<span class="chip" style="background:#e3f5ec;color:#11603e">✔ Conectado</span>`:`<span class="chip late">Con problemas</span>`;
+  const help={gmail:`<ol class="steps"><li>Activa la <b>verificación en dos pasos</b> en tu cuenta Google.</li><li>Abre <a href="https://myaccount.google.com/apppasswords" target="_blank" rel="noopener">myaccount.google.com/apppasswords</a>, escribe «SurAgil» y pulsa <b>Crear</b>.</li><li>Copia la clave de 16 letras y pégala abajo (con o sin espacios).</li></ol>`,
+    m365:`<div class="note">Usa tu correo institucional y su clave. Si falla, el administrador del dominio debe habilitar «SMTP autenticado» para esa cuenta.</div>`,
+    otro:''}[pv];
+  showModal(`<div class="row2"><h3 style="flex:1">Correo para invitar y avisar</h3><button class="btn" type="button" data-close="1">Cerrar</button></div>
+   <div class="row2" style="align-items:center">Estado: ${state}${st.at?`<small style="color:var(--muted)">${esc(st.msg||'')} · ${fdt(st.at)}</small>`:''}</div>
+   <div class="seg">${Object.entries(MPROV).map(([k,v])=>`<button type="button" class="${pv===k?'on':''}" data-mprov="${k}">${v}</button>`).join('')}</div>
+   ${help}
+   <label class="f">${pv==='gmail'?'Tu cuenta Gmail':'Correo que enviará los mensajes'}<input class="in" id="mc-user" type="email" autocomplete="off" value="${esc(c.user||S.me.email)}"></label>
+   <label class="f">${pv==='gmail'?'Clave de aplicación (16 letras)':'Clave'}<input class="in" id="mc-pass" type="password" autocomplete="new-password" placeholder="${c.has_password?'•••••••• guardada (déjala vacía para mantenerla)':''}"></label>
+   ${pv==='otro'?`<div class="row2"><label class="f" style="flex:2 1 10rem">Servidor SMTP<input class="in" id="mc-host" value="${esc(c.host||'')}" placeholder="smtp.dominio.cl"></label><label class="f" style="flex:1 1 5rem">Puerto<input class="in" id="mc-port" type="number" value="${esc(c.port||587)}"></label><label class="f" style="flex:1 1 8rem">Seguridad<select class="sel" id="mc-sec"><option value="starttls">STARTTLS</option><option value="ssl">SSL</option><option value="none">Ninguna</option></select></label></div>`:''}
+   <details><summary style="cursor:pointer;color:var(--muted);font-size:.85rem">Más opciones</summary>
+     <label class="f" style="margin-top:.4rem">Nombre del remitente<input class="in" id="mc-name" value="${esc(((c.from||'').split('<')[0]||'').trim()||'SurAgil.pm LBPLCM')}"></label>
+     <label class="f">Enviar la prueba a<input class="in" id="mc-to" type="email" value="${esc(S.me.email)}"></label>
+     ${c.host?'<button class="btn sm danger" type="button" id="mc-off" style="margin-top:.4rem">Desactivar el envío de correos</button>':''}
+   </details>
+   <div class="err" id="m-err"></div><div id="mc-out"></div>
+   <div class="row2" style="justify-content:flex-end"><button class="btn pri" type="button" id="mc-go">Conectar y probar</button></div>`);
+  if($('#mc-sec'))$('#mc-sec').value=c.security||'starttls';
+  if($('#mc-off'))$('#mc-off').onclick=async()=>{await api('POST','/api/settings/mail',{enabled:false,host:c.host,port:c.port,security:c.security,user:c.user,from:c.from});await load();renderSide();mprov=null;mailDialog()};
+  $('#mc-go').onclick=async()=>{
+    const btn=$('#mc-go');btn.disabled=true;btn.textContent='Conectando…';$('#m-err').textContent='';$('#mc-out').innerHTML='';
+    const body={provider:pv,user:$('#mc-user').value,password:$('#mc-pass').value,from_name:$('#mc-name').value,to:$('#mc-to').value};
+    if(pv==='otro')Object.assign(body,{host:$('#mc-host').value,port:+$('#mc-port').value,security:$('#mc-sec').value});
+    try{
+      const r=await api('POST','/api/settings/mail/connect',body);$('#mc-pass').value='';await load();renderSide();
+      const det=r.attempts.map(a=>`<div style="margin-top:.3rem"><b>Puerto ${a.port} (${a.security.toUpperCase()})</b>`+a.steps.map(x=>`<div>${x.ok?'✔':'✘'} ${esc(x.name)}${x.detail?` <span style="color:var(--muted)">— ${esc(x.detail.slice(0,140))}</span>`:''}</div>`).join('')+'</div>').join('');
+      $('#mc-out').innerHTML=r.ok
+        ?`<div class="note ok-note"><b>✔ Correo conectado.</b> Se envió un mensaje de prueba a ${esc(r.to)}${r.port===465?' (por el puerto 465, porque la red bloquea el 587)':''}. Desde ahora las invitaciones llegan solas.
+           ${r.pending?`<div class="row2" style="margin-top:.5rem"><button class="btn pri" type="button" id="mc-resend">Enviar ahora ${r.pending} invitación${r.pending>1?'es':''} pendiente${r.pending>1?'s':''}</button></div>`:''}</div>`
+        :`<div class="note bad-note"><b>✘ No se pudo conectar.</b> ${esc(r.advice)}</div><details style="margin-top:.4rem"><summary style="cursor:pointer;font-size:.85rem">Ver detalle paso a paso</summary><div style="font-size:.82rem">${det}</div></details>`;
+      if($('#mc-resend'))$('#mc-resend').onclick=async()=>{const q=await api('POST','/api/settings/mail/resend-pending',{});$('#mc-resend').outerHTML=`<span>Enviadas: ${q.sent}${q.failed?' · fallaron: '+q.failed:''}</span>`};
+    }catch(e){$('#m-err').textContent=e.message}
+    btn.disabled=false;btn.textContent='Conectar y probar';
+  };
+}
+
+/* ---------- compartir un enlace de invitación sin depender del correo ---------- */
+function linkBox(url,email,what){
+  const txt=`Hola, te invito a colaborar en ${what||'un proyecto'} en SurAgil.pm (LBPLCM).\nAbre este enlace${email?' e ingresa con '+email:''}:\n${url}`;
+  return `<div class="linkbox"><input class="in" readonly value="${esc(url)}" onfocus="this.select()" aria-label="Enlace de invitación">
+    <div class="row2"><button class="btn sm" type="button" data-copyurl="${esc(url)}">Copiar</button>
+    <a class="btn sm" target="_blank" rel="noopener" href="https://wa.me/?text=${encodeURIComponent(txt)}">WhatsApp</a>
+    <a class="btn sm" href="mailto:${encodeURIComponent(email||'')}?subject=${encodeURIComponent('Invitación a SurAgil.pm')}&body=${encodeURIComponent(txt)}">Desde mi correo</a></div>
+    <small style="color:var(--muted)">El enlace funciona en equipos conectados a la misma red que el servidor.</small></div>`;
+}
+function inlineLink(btn,html){const row=btn.closest('.mem')||btn.closest('.ck')||btn.parentElement;const old=row.nextElementSibling;if(old&&old.classList.contains('linkbox'))old.remove();row.insertAdjacentHTML('afterend',html)}
+const whatOf=m=>m.scope==='project'?'«'+((proj(m.scope_id)||{}).name||'')+'»':'la tarjeta «'+((taskById(m.scope_id)||{}).title||'')+'»';
+
+function projectDialog(){
+  const p=proj(ui.pid);if(!p||p.role!=='gestor')return;
+  const ms=S.members.filter(m=>m.scope==='project'&&m.scope_id===p.id);
+  showModal(`${knownEmails(p.id)}<div class="row2"><h3 style="flex:1">Proyecto y equipo</h3><button class="btn" type="button" data-close="1">Cerrar</button></div>
+   <label class="f">Nombre<input class="in" id="p-name" value="${esc(p.name)}"></label>
+   <label class="f">Descripción<textarea class="in" id="p-desc">${esc(p.description||'')}</textarea></label>
+   <div class="f">Color<div class="row2">${COLORS.map(c=>`<button type="button" class="btn sm" data-pcolor="${c}" aria-label="Color ${c}" style="background:${c};border:3px solid ${c===p.color?'var(--amarillo)':'transparent'};width:2.2rem"></button>`).join('')}</div></div>
+   <div class="sec"><h3>Equipo del proyecto</h3><p style="margin:0 0 .4rem;color:var(--muted);font-size:.85rem">Gestor: todo. Colaborador: crea y edita tarjetas. Lector: solo mira. El acceso se activa cuando la persona confirma la invitación con su correo.</p>${memberRows(ms,true)}${addMemberForm('project',p.id,['colaborador','lector','gestor'])}</div>
+   <div class="err" id="m-err"></div>
+   <div class="row2"><button class="btn" type="button" data-pexp="1">Exportar proyecto</button><button class="btn" type="button" data-pdup="1">Duplicar proyecto</button></div>
+   <div class="row2" style="justify-content:space-between"><button class="btn danger" type="button" data-delproj="1">Eliminar proyecto</button><button class="btn pri" type="button" id="p-save">Guardar</button></div>`);
+  $('#p-save').onclick=async()=>{try{await api('PATCH','/api/projects/'+p.id,{name:$('#p-name').value,description:$('#p-desc').value,color:p.color});closeModal();await load();render()}catch(e){$('#m-err').textContent=e.message}};
+}
+
+/* ---------- cronómetro ---------- */
+function startTimer(tid){stopTimer();localStorage.setItem('rumbo.timer',JSON.stringify({tid,start:Date.now()}));renderTimer()}
+async function stopTimer(){
+  const tm=getTimer();if(!tm)return;localStorage.removeItem('rumbo.timer');
+  const s=(Date.now()-tm.start)/1000;
+  if(s>=1){try{await api('POST','/api/tasks/'+tm.tid+'/time',{seconds:Math.min(s,172000)})}catch(e){}}
+  renderTimer();
+}
+setInterval(()=>{const tm=getTimer(),k=$('#tick');if(k&&tm)k.textContent=fmtT((Date.now()-tm.start)/1000);const m=$('#m-time');if(m&&draft&&!draft._new)m.textContent=fmtT(spent(draft))},1000);
+setInterval(async()=>{if(!S||document.hidden||modalOpen()||$('#app').classList.contains('hidden'))return;try{await load();render()}catch(e){if(e.status===401)start()}},20000);
+
+/* ---------- eventos ---------- */
+document.addEventListener('click',async e=>{
+  const T=e.target,id=T.id;
+  const x=T.closest('[data-p],[data-v],[data-t],[data-add],[data-m],[data-close],[data-tog],[data-copyurl],[data-mprov],[data-ptab],[data-stab],[data-pick],[data-gt],[data-lkcopy],[data-lkdel],[data-pexp],[data-pdup],[data-stop],[data-start],[data-del],[data-savetask],[data-cx],[data-mv],[data-acc],[data-rej],[data-madd],[data-mdel],[data-mcopy],[data-mresend],[data-pcolor],[data-delproj]');
+  try{
+  if(id==='mask'){closeModal();return}
+  if(id==='burger'){$('#side').classList.toggle('open');let s=$('.scrim');if(!s&&$('#side').classList.contains('open')){s=document.createElement('div');s.className='scrim';s.onclick=()=>{$('#side').classList.remove('open');s.remove()};document.body.appendChild(s)}else if(s&&!$('#side').classList.contains('open'))s.remove();return}
+  if(id==='addProject'){ask('Nombre del proyecto',async n=>{try{const r=await api('POST','/api/projects',{name:n,color:COLORS[S.projects.length%COLORS.length]});await load();ui.pid=r.id;render()}catch(er){say(er.message)}},'Ej.: Feria vocacional');return}
+  if(id==='newTask'){openTask(null);return}
+  if(id==='tvExit'){document.documentElement.classList.remove('tv');saveUi();return}
+  if(id==='tvBtn'){document.documentElement.classList.toggle('tv');saveUi();$('#side').classList.remove('open');return}
+  if(id==='outBtn'){await stopTimer();await api('POST','/api/logout');S=null;start();return}
+  if(id==='expBtn'){const d=await api('GET','/api/export');const b=new Blob([JSON.stringify(d,null,2)],{type:'application/json'});const a=document.createElement('a');a.href=URL.createObjectURL(b);a.download='rumbo-respaldo-'+iso(new Date())+'.json';a.click();return}
+  if(id==='meBtn'||T.closest('#meBtn')){$('#side').classList.remove('open');profileDialog('perfil');return}
+  if(id==='teamBtn'){$('#side').classList.remove('open');teamDialog();return}
+  if(id==='shareBtn'){stab='miembro';stasks=new Set();shareDialog();return}
+  if(id==='mailBtn'){$('#side').classList.remove('open');mprov=null;mailDialog();return}
+  if(id==='projCfg'){notice='';projectDialog();return}
+  if(id==='m-addck'){readTask();const v=$('#m-newck').value.trim();if(v){draft.check.push({t:v,d:0});drawTask();$('#m-newck').focus()}return}
+  if(id==='m-addcm'){readTask();const v=$('#m-newcm').value.trim();if(v){await api('POST','/api/tasks/'+draft.id+'/comments',{text:v});await refresh(true)}return}
+  if(id==='m-addtime'){readTask();const v=+$('#m-addmin').value;if(v>0){await api('POST','/api/tasks/'+draft.id+'/time',{seconds:v*60});await refresh(true)}return}
+  if(!x)return;
+  const d=x.dataset;
+  if(d.p){ui.pid=d.p==='all'?'all':+d.p;ui.label='';ui.who='';$('#side').classList.remove('open');document.querySelector('.scrim')?.remove();render()}
+  else if(d.v){ui.view=d.v;render()}
+  else if(d.add){openTask(null,d.add)}
+  else if(d.m!==undefined){const n=+d.m;ui.month=n===0?new Date(new Date().getFullYear(),new Date().getMonth(),1):new Date(ui.month.getFullYear(),ui.month.getMonth()+n,1);render()}
+  else if(d.close!==undefined){closeModal()}
+  else if(d.mprov){mprov=d.mprov;mailDialog()}
+  else if(d.ptab){profileDialog(d.ptab)}
+  else if(d.stab){stab=d.stab;shareDialog()}
+  else if(d.pick){$('#sh-q').value=d.pick;$('#sh-sug').innerHTML=''}
+  else if(d.gt){const i=+d.gt;stasks.has(i)?stasks.delete(i):stasks.add(i)}
+  else if(d.lkcopy){const p=proj(ui.pid);inlineLink(x,linkBox((S.base||location.origin)+'/?join='+d.lkcopy,'',p?'«'+p.name+'»':''))}
+  else if(d.lkdel){await api('DELETE','/api/links/'+d.lkdel);await load();shareDialog('Enlace anulado.')}
+  else if(d.pexp!==undefined){const p=proj(ui.pid),r=await api('GET','/api/projects/'+p.id+'/export');const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([JSON.stringify(r,null,2)],{type:'application/json'}));a.download='proyecto-'+p.name.replace(/[^\w-]+/g,'_')+'.json';a.click()}
+  else if(d.pdup!==undefined){const p=proj(ui.pid),r=await api('POST','/api/projects/'+p.id+'/duplicate',{});closeModal();await load();ui.pid=r.id;render()}
+  else if(d.tog){ui.col[d.tog]=!ui.col[d.tog];render()}
+  else if(d.stop!==undefined){await stopTimer();if(draft)await refresh(true);else{await load();render()}}
+  else if(d.start!==undefined){startTimer(draft.id);drawTask()}
+  else if(d.del!==undefined){await api('DELETE','/api/tasks/'+draft.id);closeModal();await load();render()}
+  else if(d.savetask!==undefined){await saveTask()}
+  else if(d.cx!==undefined){readTask();draft.check.splice(+d.cx,1);drawTask()}
+  else if(d.mv){const[tid,dir]=d.mv.split(':'),t=taskById(+tid),i=STATUS.findIndex(s=>s[0]===t.status)+(+dir);if(STATUS[i]){await api('PATCH','/api/tasks/'+t.id,{status:STATUS[i][0]});await load();render()}}
+  else if(d.acc){await api('POST','/api/members/'+d.acc+'/accept');await load();render()}
+  else if(d.rej){await api('DELETE','/api/members/'+d.rej);await load();render()}
+  else if(d.madd){const[sc,sid]=d.madd.split(':');await memberAdd(sc,sid)}
+  else if(d.mdel){if(draft)readTask();await api('DELETE','/api/members/'+d.mdel);await load();render();if(draft){const f=taskById(draft.id);if(f)draft.role=f.role;drawTask()}else projectDialog()}
+  else if(d.mcopy){const m=S.members.find(x=>x.id===+d.mcopy);if(m)inlineLink(x,linkBox(linkOf(m.token),m.email,whatOf(m)))}
+  else if(d.mresend){const m=S.members.find(y=>y.id===+d.mresend);const r=await api('POST','/api/members/'+d.mresend+'/resend');inlineLink(x,r.emailed?`<div class="linkbox ok-note">✔ Invitación reenviada a ${esc(m?m.email:'')}.</div>`:linkBox(r.link,m&&m.email,m&&whatOf(m)))}
+  else if(d.copyurl){x.textContent=(await copyText(d.copyurl))?'Copiado ✔':'Selecciona y copia'}
+  else if(d.pcolor){const p=proj(ui.pid);await api('PATCH','/api/projects/'+p.id,{color:d.pcolor});await load();render();projectDialog()}
+  else if(d.delproj!==undefined){const p=proj(ui.pid);showModal(`<div>¿Eliminar el proyecto <b>${esc(p.name)}</b> con todas sus tarjetas, comentarios y accesos? No se puede deshacer.</div><div class="row2"><button class="btn danger" id="delok" type="button">Sí, eliminar</button><button class="btn" data-close="1" type="button">Cancelar</button></div>`);$('#delok').onclick=async()=>{await api('DELETE','/api/projects/'+p.id);closeModal();ui.pid='all';await load();render()}}
+  else if(d.t){openTask(+d.t)}
+  }catch(err){if(err.status===401)return start();if(modalOpen()&&$('#m-err'))$('#m-err').textContent=err.message;else say(err.message)}
+});
+document.addEventListener('change',async e=>{
+  const t=e.target;
+  try{
+  if(t.id==='fw'){ui.who=t.value;render()}
+  else if(t.id==='fp'){ui.prio=t.value;render()}
+  else if(t.id==='fl'){ui.label=t.value;render()}
+  else if(t.id==='sort'){ui.sort=t.value;render()}
+  else if(t.id==='grp'){ui.group=t.value;render()}
+  else if(t.dataset.ck!==undefined){readTask();draft.check[+t.dataset.ck].d=t.checked?1:0;drawTask()}
+  else if(t.dataset.ct!==undefined){draft.check[+t.dataset.ct].t=t.value}
+  else if(t.dataset.mrole){await api('PATCH','/api/members/'+t.dataset.mrole,{role:t.value});await load();render()}
+  }catch(err){say(err.message)}
+});
+document.addEventListener('input',e=>{if(e.target.id==='q'){ui.q=e.target.value;$('#view').innerHTML=viewHtml(filtered())}});
+async function quickCreate(inp){
+  const title=inp.value.trim();if(!title||inp.dataset.busy)return;inp.dataset.busy='1';
+  const body={project_id:ui.pid,title,status:inp.dataset.qs||'todo'};
+  const x=inp.dataset.qx||'';if(x.startsWith('a:'))body.assignee=x.slice(2);if(x.startsWith('p:'))body.prio=x.slice(2);
+  try{await api('POST','/api/tasks',body);inp.value='';await load();render();const sel=`.qin[data-qs="${body.status}"][data-qx="${x}"]`;const n=document.querySelector(sel);if(n)n.focus()}
+  catch(er){inp.dataset.busy='';say(er.message)}
+}
+document.addEventListener('keydown',e=>{
+  if((e.ctrlKey||e.metaKey)&&e.key.toLowerCase()==='p'&&S&&!$('#app').classList.contains('hidden')){e.preventDefault();const q=$('#q');if(q){q.focus();q.select()}return}
+  if(e.key==='Enter'&&e.target.classList&&e.target.classList.contains('qin')){e.preventDefault();quickCreate(e.target);return}
+  if(e.key==='Escape'){if(modalOpen())closeModal();else if(document.documentElement.classList.contains('tv')){document.documentElement.classList.remove('tv');saveUi()}}
+  if(e.key==='Enter'&&e.target.id==='m-newck'){e.preventDefault();$('#m-addck').click()}
+  if(e.key==='Enter'&&e.target.id==='m-newcm'){e.preventDefault();$('#m-addcm').click()}
+  if((e.key==='Enter'||e.key===' ')&&e.target.classList&&e.target.classList.contains('card')){e.preventDefault();openTask(+e.target.dataset.t)}
+});
+let dragId=null;
+document.addEventListener('dragstart',e=>{const c=e.target.closest&&e.target.closest('.card');if(!c)return;dragId=+c.dataset.t;c.classList.add('drag');try{e.dataTransfer.setData('text/plain',String(dragId));e.dataTransfer.effectAllowed='move'}catch(_){}});
+document.addEventListener('dragend',()=>{dragId=null;document.querySelectorAll('.drag,.over').forEach(n=>n.classList.remove('drag','over'))});
+document.addEventListener('dragover',e=>{const c=e.target.closest&&e.target.closest('.col');if(c&&dragId){e.preventDefault();document.querySelectorAll('.col.over').forEach(n=>n!==c&&n.classList.remove('over'));c.classList.add('over')}});
+document.addEventListener('drop',async e=>{const c=e.target.closest&&e.target.closest('.col');if(!c||!dragId)return;e.preventDefault();const t=taskById(dragId);dragId=null;if(t&&t.status!==c.dataset.s){const old=t.status;t.status=c.dataset.s;render();try{await api('PATCH','/api/tasks/'+t.id,{status:c.dataset.s})}catch(err){t.status=old;render();say(err.message)}}});
+
+function offlineScreen(){
+  const file=location.protocol==='file:';
+  showAuth(brandHead+`<h1>Sin conexión con el servidor</h1>
+    <div class="note">${file?'Abriste el archivo directamente desde la carpeta. SurAgil.pm debe abrirse a través del servidor.':'El servidor no responde. Puede estar apagado o la dirección ser otra.'}</div>
+    <p>1. Abre una terminal en la carpeta <b>suragil-local</b>.<br>2. Ejecuta <b>python3 server.py</b> y déjala abierta.<br>3. En el navegador entra a <b>http://localhost:8080</b>.</p>
+    <button class="btn pri" id="retry" type="button">Reintentar</button>`);
+  $('#retry').onclick=()=>start();
+}
+async function joinFlow(jt){
+  let info;try{info=await api('GET','/api/join/'+encodeURIComponent(jt))}catch(e){return showAuth(brandHead+`<h1>Enlace no válido</h1><p>${esc(e.message)}</p><a class="btn" href="/">Ir al inicio</a>`)}
+  let st={needs_setup:false,open_registration:false};try{st=await api('GET','/api/status')}catch(e){}
+  let logged=false;try{await load();logged=true}catch(e){}
+  if(logged){return showAuth(brandHead+`<h1>Unirte al proyecto</h1><div class="note"><b>${esc(info.what)}</b><br>Rol: ${esc(info.role)} · invita: ${esc(info.by)}</div><div class="err" id="a-err"></div><button class="btn pri" id="j-go" type="button">Unirme como ${esc(S.me.name)}</button>`),
+    $('#j-go').onclick=async()=>{try{const r=await api('POST','/api/join/'+encodeURIComponent(jt));history.replaceState(null,'','/');await load();ui.pid=r.project_id;$('#auth').classList.add('hidden');$('#app').classList.remove('hidden');render()}catch(e){$('#a-err').textContent=e.message}}}
+  let mode='register';
+  const draw=msg=>{const reg=mode==='register';
+    showAuth(`${brandHead}<h1>Te invitaron a un proyecto</h1><div class="note"><b>${esc(info.what)}</b><br>Rol: ${esc(info.role)} · invita: ${esc(info.by)}</div>
+     <form id="af" style="display:grid;gap:.7rem">${reg?'<label class="f">Nombre<input class="in" id="a-name" autocomplete="name" required></label>':''}
+     <label class="f">Correo electrónico<input class="in" id="a-email" type="email" autocomplete="username" required></label>
+     <label class="f">Clave${reg?' (mínimo 8 caracteres)':''}<input class="in" id="a-pw" type="password" autocomplete="${reg?'new-password':'current-password'}" required minlength="${reg?8:1}"></label>
+     <div class="err" id="a-err">${esc(msg||'')}</div><button class="btn pri" type="submit">${reg?'Crear cuenta y unirme':'Ingresar y unirme'}</button></form>
+     <button class="btn" id="a-sw" type="button">${reg?'Ya tengo cuenta':'Crear cuenta'}</button>`);
+    $('#a-sw').onclick=()=>{mode=reg?'login':'register';draw()};
+    $('#af').onsubmit=async e=>{e.preventDefault();const b={email:$('#a-email').value,password:$('#a-pw').value};
+      try{if(reg){b.name=$('#a-name').value;b.join=jt;await api('POST','/api/register',b)}else await api('POST','/api/login',b);
+        const r=await api('POST','/api/join/'+encodeURIComponent(jt));history.replaceState(null,'','/');await load();ui.pid=r.project_id;$('#auth').classList.add('hidden');$('#app').classList.remove('hidden');render()}
+      catch(er){draw(er.message)}}};
+  draw();
+}
+async function start(){
+  const qs=new URLSearchParams(location.search);
+  if(qs.get('reset')&&location.protocol!=='file:')return resetScreen(qs.get('email')||'',2,null);
+  const jt=qs.get('join');
+  if(jt&&location.protocol!=='file:')return joinFlow(jt);
+  const tok=new URLSearchParams(location.search).get('invite');
+  if(location.protocol==='file:')return offlineScreen();
+  try{
+    await load();
+    if(tok){try{await api('POST','/api/invite/'+encodeURIComponent(tok)+'/accept');await load()}catch(e){}history.replaceState(null,'','/')}
+    $('#auth').classList.add('hidden');$('#app').classList.remove('hidden');render();
+  }catch(e){
+    if(e.status===0)offlineScreen();else if(e.status===401||!S)await authScreen(tok);else say(e.message);
+  }
+}
+start();
+})();
+</script>
+</body>
+</html>
