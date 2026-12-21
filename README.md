@@ -6,9 +6,10 @@ Gestión de proyectos y tareas para equipos educativos, inspirada en Ora.pm. Des
 
 ## Qué hace
 
-- **Vistas**: Tablero, Tabla agrupable, Lista, Línea de tiempo (Gantt), Calendario, Resumen y Actualizaciones.
+- **Formas de gestión por proyecto**: Kanban, Scrum, GTD, Matriz de Eisenhower, Design Thinking y Lean. Cada una trae sus etapas, etiquetas sugeridas, límite de trabajo en curso y una guía de uso. Las etapas se pueden renombrar.
+- **Vistas**: Tablero, Matriz de Eisenhower (urgente/importante), Tabla agrupable, Lista, Línea de tiempo (Gantt), Calendario, Resumen y Actualizaciones.
 - **Tarjetas**: responsable, fechas, prioridad, etiquetas, estimación, hito, lista de verificación, comentarios con menciones `@usuario` y cronómetro.
-- **Colaboración**: invitación por correo a un proyecto (gestor, colaborador o lector) o solo a tarjetas específicas (invitados). También por enlace con vencimiento, por WhatsApp o desde tu propio correo.
+- **Colaboración**: invita a varias personas de una vez pegando una lista de correos (de Excel o del correo), con sugerencias de tus otros proyectos. Invitación por correo a un proyecto (gestor, colaborador o lector) o solo a tarjetas específicas (invitados). También por enlace con vencimiento, por WhatsApp o desde tu propio correo.
 - **Cuentas**: perfil con foto, preferencias, tema oscuro, avisos por correo y recuperación de clave con un código enviado al correo.
 - **Diseño responsivo**: se usa en computadores, tablets, pantallas grandes («Modo pantalla») y celulares.
 - **Sin dependencias**: un solo archivo de Python 3 (biblioteca estándar) y SQLite. Hace respaldos diarios automáticos.
@@ -19,13 +20,23 @@ Gestión de proyectos y tareas para equipos educativos, inspirada en Ora.pm. Des
 
 ## Usar la versión en línea
 
-Si tu institución ya publicó SurAgil.pm, entra a su dirección (por ejemplo `https://suragil-lbplcm.fly.dev`), pulsa **Crear cuenta** e ingresa. Al principio no verás proyectos de otras personas: aparecen cuando alguien te invita. También puedes crear los tuyos.
+Si tu institución ya publicó SurAgil.pm, entra a su dirección (por ejemplo `https://suragil-pm.netlify.app`), pulsa **Crear cuenta** e ingresa. Al principio no verás proyectos de otras personas: aparecen cuando alguien te invita. También puedes crear los tuyos.
 
 ## Publicarlo en internet
 
-La aplicación necesita un servidor que ejecute Python y un **disco persistente** para la base de datos. GitHub guarda el código, pero no ejecuta el servidor. GitHub Pages tampoco sirve, porque solo publica páginas estáticas.
+GitHub guarda el código, pero no ejecuta el servidor; GitHub Pages tampoco sirve, porque solo publica páginas estáticas. Hay dos versiones del servidor con la misma interfaz: `netlify/functions/api.mts` (Netlify Functions + Netlify Database, Postgres) y `app/server.py` (Python + SQLite, para Fly.io, Render o un servidor propio).
 
-### Opción A — Fly.io (recomendada)
+### Opción N — Netlify (recomendada)
+
+1. En <https://app.netlify.com>, ve a **Add new project → Import an existing project → GitHub** y elige este repositorio (o un fork). Netlify lee `netlify.toml`.
+2. En **Project configuration → Environment variables** agrega `ADMIN_EMAILS=tu.correo@dominio.cl` y `OPEN_REGISTRATION=true`.
+3. Despliega. Netlify crea la base de datos Postgres (Netlify Database) y aplica las migraciones de `netlify/database/migrations`.
+4. Abre la dirección `https://NOMBRE.netlify.app` y crea tu cuenta con el correo de `ADMIN_EMAILS`.
+5. En la app, ve a **Configurar correo** y conecta Gmail con una *clave de aplicación* (Netlify permite el puerto 587).
+
+Para probarlo en tu equipo: `npm install` y `npx netlify dev`.
+
+### Opción A — Fly.io
 
 Fly.io permite enviar correo por SMTP (por ejemplo Gmail, puerto 587) y tiene discos persistentes. Cobra por uso; una máquina pequeña con 1 GB de disco cuesta unos pocos dólares al mes. Revisa el precio vigente en <https://fly.io/pricing>.
 
@@ -97,6 +108,7 @@ Si encuentras una vulnerabilidad, escríbele a la persona que mantiene el reposi
 
 - `app/server.py`: servidor y API REST (biblioteca estándar de Python 3.8+).
 - `app/static/index.html`: aplicación web (HTML, CSS y JavaScript sin dependencias).
+- `netlify/functions/api.mts` y `netlify/database/migrations/`: la misma API para Netlify Functions con Postgres. Los cambios de esquema se hacen solo con nuevos archivos de migración.
 - `packaging/debian/` y `scripts/build-deb.sh`: construyen el paquete `.deb` con `bash scripts/build-deb.sh`.
 - `Dockerfile`, `fly.toml`, `render.yaml`: despliegue en la nube.
 - `.github/workflows/`: pruebas en cada cambio. Al crear una etiqueta `vX.Y.Z` se publica el `.deb` en **Releases**.
