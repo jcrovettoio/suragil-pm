@@ -7,3 +7,5 @@ app/config.json
 *.db-wal
 *.db-shm
 secreto.key
+node_modules/
+.netlify/
