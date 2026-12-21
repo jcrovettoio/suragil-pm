@@ -114,7 +114,10 @@ def init_db():
     for tbl, col, ddl in (('tasks', 'est', 'INTEGER DEFAULT 0'), ('tasks', 'milestone', "TEXT DEFAULT ''"),
                           ('users', 'username', "TEXT DEFAULT ''"), ('users', 'job', "TEXT DEFAULT ''"),
                           ('users', 'company', "TEXT DEFAULT ''"), ('users', 'bio', "TEXT DEFAULT ''"),
-                          ('users', 'avatar', "TEXT DEFAULT ''"), ('users', 'prefs', "TEXT DEFAULT '{}'")):
+                          ('users', 'avatar', "TEXT DEFAULT ''"), ('users', 'prefs', "TEXT DEFAULT '{}'"),
+                          ('projects', 'method', "TEXT DEFAULT 'kanban'"), ('projects', 'stages', "TEXT DEFAULT ''"),
+                          ('projects', 'wip', 'INTEGER DEFAULT 0'),
+                          ('tasks', 'imp', 'INTEGER DEFAULT 0'), ('tasks', 'urg', 'INTEGER DEFAULT 0')):
         try: c.execute('ALTER TABLE %s ADD COLUMN %s %s' % (tbl, col, ddl))
         except sqlite3.OperationalError: pass
     c.commit(); c.close()
@@ -198,16 +201,48 @@ def task_dict(t, role, comments):
             'status': t['status'], 'prio': t['prio'], 'start': t['start'], 'due': t['due'],
             'labels': jl(t['labels']), 'check': jl(t['checklist']), 'time': t['time'] or 0,
             'assignee': t['assignee'], 'created': t['created'], 'role': role, 'comments': comments,
-            'est': t['est'] or 0, 'milestone': t['milestone'] or '', 'num': 0}
+            'est': t['est'] or 0, 'milestone': t['milestone'] or '', 'num': 0,
+            'imp': t['imp'] or 0, 'urg': t['urg'] or 0}
+
+METHODS = ('kanban', 'scrum', 'gtd', 'eisenhower', 'design', 'lean')
+
+def proj_extra(p):
+    return {'method': p['method'] or 'kanban', 'stages': jl(p['stages']) if p['stages'] else [], 'wip': p['wip'] or 0}
+
+def clean_project_fields(b):
+    f = {}
+    if 'name' in b:
+        n = str(b['name'] or '').strip()
+        if not n: raise ApiError(400, 'Escribe un nombre para el proyecto.')
+        f['name'] = n[:120]
+    if 'color' in b: f['color'] = str(b['color'] or '#0357DD')[:20]
+    if 'description' in b: f['description'] = str(b['description'] or '')[:2000]
+    if 'method' in b:
+        if b['method'] not in METHODS: raise ApiError(400, 'Forma de gestión no válida.')
+        f['method'] = b['method']
+    if 'stages' in b:
+        st = b['stages'] or []
+        if st and (not isinstance(st, list) or len(st) != 4): raise ApiError(400, 'Las etapas deben ser cuatro.')
+        f['stages'] = json.dumps([str(x).strip()[:30] or d for x, d in zip(st, ('Por hacer', 'En curso', 'En revisión', 'Hecho'))], ensure_ascii=False) if st else ''
+    if 'wip' in b:
+        try: f['wip'] = max(0, min(int(b['wip'] or 0), 50))
+        except (TypeError, ValueError): raise ApiError(400, 'El límite debe ser un número.')
+    return f
 
 def bootstrap(c, u, base=''):
     projects, pids, proles = [], set(), {}
-    for p in c.execute('SELECT * FROM projects ORDER BY created'):
-        r = project_role(c, u, p['id'])
+    if u['is_admin']:
+        mine = [(p, 'gestor') for p in c.execute('SELECT * FROM projects ORDER BY created')]
+    else:
+        mine = [(p, p['r']) for p in c.execute(
+            '''SELECT p.*, CASE WHEN p.owner_id=? THEN 'gestor' ELSE m.role END AS r FROM projects p
+               LEFT JOIN members m ON m.scope='project' AND m.scope_id=p.id AND m.status='activo' AND m.email=?
+               WHERE p.owner_id=? OR m.id IS NOT NULL ORDER BY p.created''', (u['id'], u['email'], u['id']))]
+    for p, r in mine:
         if r:
             pids.add(p['id']); proles[p['id']] = r
             projects.append({'id': p['id'], 'name': p['name'], 'color': p['color'],
-                             'description': p['description'], 'owner_id': p['owner_id'], 'role': r})
+                             'description': p['description'], 'owner_id': p['owner_id'], 'role': r, **proj_extra(p)})
     rows = {}
     if pids:
         q = ','.join('?' * len(pids))
@@ -223,7 +258,7 @@ def bootstrap(c, u, base=''):
             if t['project_id'] not in pids and not any(p['id'] == t['project_id'] for p in projects):
                 p = c.execute('SELECT * FROM projects WHERE id=?', (t['project_id'],)).fetchone()
                 projects.append({'id': p['id'], 'name': p['name'], 'color': p['color'],
-                                 'description': '', 'owner_id': p['owner_id'], 'role': 'tarjeta'})
+                                 'description': '', 'owner_id': p['owner_id'], 'role': 'tarjeta', **proj_extra(p)})
     tids = list(rows)
     comments = {}
     if tids:
@@ -515,7 +550,7 @@ def invite_member(c, handler, u, scope, scope_id, email, role):
     return mid, queue_mail(email, 'Invitación a colaborar en ' + what + ' (SurAgil.pm)', body)
 
 # ---------- manejadores de la API ----------
-VERSION = '1.8.0'
+VERSION = '1.9.0'
 
 def api_status(h, c, u, m, b):
     n = c.execute('SELECT COUNT(*) n FROM users').fetchone()['n']
@@ -587,18 +622,17 @@ def api_export(h, c, u, m, b):
     return out
 
 def api_project_create(h, c, u, m, b):
-    name = (b.get('name') or '').strip()
-    if not name:
-        raise ApiError(400, 'Escribe un nombre para el proyecto.')
-    cur = c.execute('INSERT INTO projects(name,color,description,owner_id,created) VALUES(?,?,?,?,?)',
-                    (name[:120], b.get('color') or '#0357DD', (b.get('description') or '')[:2000], u['id'], time.time()))
+    f = clean_project_fields(dict(b, name=b.get('name') or ''))
+    cur = c.execute('INSERT INTO projects(name,color,description,owner_id,created,method,stages,wip) VALUES(?,?,?,?,?,?,?,?)',
+                    (f['name'], f.get('color', '#0357DD'), f.get('description', ''), u['id'], time.time(),
+                     f.get('method', 'kanban'), f.get('stages', ''), f.get('wip', 0)))
     return {'id': cur.lastrowid}
 
 def api_project_patch(h, c, u, m, b):
     pid = int(m.group(1)); need(project_role(c, u, pid), 'gestor')
-    for k in ('name', 'color', 'description'):
-        if k in b:
-            c.execute(f'UPDATE projects SET {k}=? WHERE id=?', (str(b[k])[:2000], pid))
+    f = clean_project_fields(b)
+    if f:
+        c.execute('UPDATE projects SET ' + ','.join(k + '=?' for k in f) + ' WHERE id=?', (*f.values(), pid))
     return {'ok': True}
 
 def api_project_delete(h, c, u, m, b):
@@ -622,6 +656,8 @@ def clean_task_fields(b):
         try: f['est'] = max(0, min(int(float(b['est'] or 0)), 600000))
         except (TypeError, ValueError): raise ApiError(400, 'La estimación debe ser un número de minutos.')
     if 'milestone' in b: f['milestone'] = str(b['milestone'] or '').strip()[:80]
+    for k in ('imp', 'urg'):
+        if k in b: f[k] = 1 if b[k] else 0
     if 'title' in b:
         t = str(b['title']).strip()
         f['title'] = (t or 'Tarea sin título')[:200]
@@ -680,7 +716,7 @@ def api_task_create(h, c, u, m, b):
                      f.get('start', ''), f.get('due', ''), f.get('labels', '[]'), f.get('checklist', '[]'),
                      '', time.time(), time.time()))
     tid = cur.lastrowid
-    extra = {k: f[k] for k in ('est', 'milestone') if k in f}
+    extra = {k: f[k] for k in ('est', 'milestone', 'imp', 'urg') if k in f}
     if extra:
         c.execute('UPDATE tasks SET ' + ','.join(k + '=?' for k in extra) + ' WHERE id=?', (*extra.values(), tid))
     log_act(c, u, tid, pid, 'creó «%s»' % f['title'])
@@ -1093,7 +1129,7 @@ def api_join(h, c, u, m, b):
 # ---------- exportar / duplicar proyecto ----------
 def api_project_export(h, c, u, m, b):
     pid = int(m.group(1)); need(project_role(c, u, pid), 'gestor')
-    p = c.execute('SELECT name,color,description FROM projects WHERE id=?', (pid,)).fetchone()
+    p = c.execute('SELECT name,color,description,method,stages,wip FROM projects WHERE id=?', (pid,)).fetchone()
     tasks = []
     for t in c.execute('SELECT * FROM tasks WHERE project_id=? ORDER BY id', (pid,)):
         d = task_dict(t, 'gestor', [{'name': x['name'], 'text': x['text'], 'at': x['created']} for x in c.execute(
@@ -1104,13 +1140,13 @@ def api_project_export(h, c, u, m, b):
 def api_project_duplicate(h, c, u, m, b):
     pid = int(m.group(1)); need(project_role(c, u, pid), 'gestor')
     p = c.execute('SELECT * FROM projects WHERE id=?', (pid,)).fetchone()
-    cur = c.execute('INSERT INTO projects(name,color,description,owner_id,created) VALUES(?,?,?,?,?)',
-                    ((p['name'] + ' (copia)')[:120], p['color'], p['description'], u['id'], time.time()))
+    cur = c.execute('INSERT INTO projects(name,color,description,owner_id,created,method,stages,wip) VALUES(?,?,?,?,?,?,?,?)',
+                    ((p['name'] + ' (copia)')[:120], p['color'], p['description'], u['id'], time.time(), p['method'], p['stages'], p['wip']))
     for t in c.execute('SELECT * FROM tasks WHERE project_id=? ORDER BY id', (pid,)).fetchall():
-        c.execute('INSERT INTO tasks(project_id,title,descr,status,prio,start,due,labels,checklist,created,updated,est,milestone) '
-                  'VALUES(?,?,?,?,?,?,?,?,?,?,?,?,?)',
+        c.execute('INSERT INTO tasks(project_id,title,descr,status,prio,start,due,labels,checklist,created,updated,est,milestone,imp,urg) '
+                  'VALUES(?,?,?,?,?,?,?,?,?,?,?,?,?,?,?)',
                   (cur.lastrowid, t['title'], t['descr'], 'todo' if b.get('reset', True) else t['status'], t['prio'], t['start'], t['due'],
-                   t['labels'], json.dumps([dict(x, d=0) for x in jl(t['checklist'])]), time.time(), time.time(), t['est'], t['milestone']))
+                   t['labels'], json.dumps([dict(x, d=0) for x in jl(t['checklist'])]), time.time(), time.time(), t['est'], t['milestone'], t['imp'], t['urg']))
     return {'id': cur.lastrowid}
 
 # ---------- restablecer clave ----------
